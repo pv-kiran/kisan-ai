@@ -30,3 +30,18 @@ Concepts to study in each phase. Listing a topic does not mean it has been cover
 | Instructions versus enforcement | Text guides behavior; permissions, RLS, types and tests constrain it |
 
 Details: [Development](DEVELOPMENT.md#claude-code-skills).
+
+## Claude Code hooks (Phase 0.26B)
+
+| Concept | In short |
+|---|---|
+| Lifecycle event | A point where Claude Code runs your code; `PreToolUse` is before a tool call |
+| Matcher | Selects which tool names trigger the hook |
+| stdin | The event as JSON |
+| stdout | Optional JSON decision; unused here |
+| stderr | The reason shown when a call is blocked |
+| Exit codes | 0 continues, 2 blocks, others are errors that continue unless `onFailure: "block"` |
+| Deterministic enforcement | The same input gets the same answer, regardless of the model |
+| Limits | Only the events, tools and patterns you cover |
+
+Details: [Development](DEVELOPMENT.md#claude-code-hooks).

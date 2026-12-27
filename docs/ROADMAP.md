@@ -4,7 +4,7 @@ Phases are finalized; exit criteria are proposed. Each phase follows the [workfl
 
 | Phase | Scope | Exit criteria | Status |
 |---|---|---|---|
-| 0 | Project preparation and documentation (0.24: documentation; 0.25: project rules; 0.26A: Claude Code skills) | Documents reviewed and accepted | 0.24, 0.25 and 0.26A accepted; skill behavior check deferred to 0.26E |
+| 0 | Project preparation and documentation (0.24: documentation; 0.25: project rules; 0.26A: Claude Code skills; 0.26B: hooks; 0.26C, 0.26D: scope to be defined; 0.26E: skill behavior verification; 0.27: scope to be defined) | Documents reviewed and accepted | 0.24, 0.25, 0.26A and 0.26B accepted; 0.26C–0.27 not started |
 | 1 | **Application foundation** (1A–1E) | All sub-phases meet their criteria | Not started |
 | 1A | Next.js foundation | App runs; lint, type check and a test pass | Not started |
 | 1B | Local Supabase | CLI resolved; local stack runs within memory limits; migration applies | Not started |

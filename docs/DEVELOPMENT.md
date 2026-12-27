@@ -57,7 +57,7 @@ No commits, pushes, dependency installs or destructive operations without approv
 
 Exact patterns are in each file's `paths` front matter; update them when folders change. Path rules load when Claude reads, writes or edits a matching file, not when a shell command changes it ([docs](https://code.claude.com/docs/en/memory)).
 
-Rules are context, not enforcement. Deterministic guarantees come from RLS, types, validation, tests and, later, CI.
+Rules are context, not enforcement. Deterministic checks come from [hooks](#claude-code-hooks), RLS, types, validation, tests and, later, CI, each only for what it covers.
 
 To check loading, run `/context all` in a new session and look under memory files. On 2026-12-27 the user observed `CLAUDE.md` (about 1,000 tokens) and `security.md` (475 tokens), with no path rules listed at startup. Path rule loading is still unverified.
 
@@ -92,6 +92,44 @@ This staged loading is progressive disclosure. Once loaded, a skill's text stays
 ### Checking discovery
 
 Run `/skills`; all four should be listed under project skills. If not, run `/reload-skills` or start a new session. `claude --debug` shows front matter errors. On 2026-12-27 the user observed all four in the skills menu, and only `review-feature` in model context (about 80 tokens). Listing a skill does not show that it behaves correctly ([docs](https://code.claude.com/docs/en/skills)).
+
+## Claude Code hooks
+
+Limited development guardrails, **not a complete security boundary**. Registered in `.claude/settings.json` as `PreToolUse` command hooks, which run before a tool call.
+
+| Script in `.claude/hooks/` | Matcher | Blocks |
+|---|---|---|
+| `protect-files.mjs` | `Write\|Edit\|NotebookEdit` | Modifying environment files |
+| `guard-commands.mjs` | `Bash\|PowerShell` | Listed destructive commands |
+
+The [policies and bypass paths](SECURITY.md#development-guardrails) are in Security.
+
+### How a call flows
+
+1. A tool call reaches the `PreToolUse` event. The matcher is compared with the tool name.
+2. Claude Code starts `node` directly with the script path in `args` (no shell, so spaces in the path are safe).
+3. The event arrives as JSON on **stdin**, including `tool_name` and `tool_input`.
+4. The script answers with an exit code. **0** with no output: no objection, and normal permissions still apply. **2**: blocked, with the reason on **stderr**. These hooks print nothing on **stdout**, so they never approve anything.
+
+### Failure behavior and recovery
+
+Invalid or incomplete events are blocked. `onFailure: "block"` also blocks when a hook crashes, is missing or exceeds its 10-second timeout. Without it, those cases let the call through.
+
+A broken hook therefore stops all edits and shell commands. To recover, in your own editor:
+
+1. Open `.claude/settings.json` and set `"disableAllHooks": true`.
+2. Fix the script and run the tests below.
+3. Remove `disableAllHooks` and check `/hooks`.
+
+This is for repair only, not a way around a block.
+
+### Testing
+
+```sh
+node --test "tests/hooks/*.test.mjs"
+```
+
+The tests send synthetic events to the scripts; no command in them is run. `/hooks` lists what is registered. `claude --debug` logs hook runs ([docs](https://code.claude.com/docs/en/hooks)).
 
 ## Git conventions (proposed)
 

@@ -182,3 +182,66 @@ Invocation and behavioral verification are deferred to Phase 0.26E.
 ### Pending decisions and dependencies
 
 - Workflow execution and behavioral verification are deferred to Phase 0.26E or the relevant implementation phase.
+
+## Phase 0.26B: Claude Code hooks (2026-12-27)
+
+### What was done
+
+Added two `PreToolUse` command hooks, registered them in `.claude/settings.json` and added tests.
+
+### Why it was done
+
+Rules and skills are instructions. Hooks check certain actions in code.
+
+### How it works
+
+One hook blocks edits to environment files; the other blocks listed destructive commands in Bash and PowerShell. Both fail closed. See [Development](DEVELOPMENT.md#claude-code-hooks) and [Security](SECURITY.md#development-guardrails).
+
+### Concepts learned
+
+Lifecycle events, matchers, stdin, stdout, stderr, exit codes, fail-open versus fail-closed, deterministic checks and their limits.
+
+### Implementation files
+
+- Created: `.claude/settings.json`; `protect-files.mjs` and `guard-commands.mjs` in `.claude/hooks/`; `run-hook.mjs`, `protect-files.test.mjs` and `guard-commands.test.mjs` in `tests/hooks/`
+- Modified: `docs/STEP.md`, `docs/LEARNING.md`, `docs/DEVELOPMENT.md`, `docs/SECURITY.md`, `docs/ROADMAP.md`
+
+### Verification results
+
+**Direct script tests** (`node --test "tests/hooks/*.test.mjs"`): 135 passed, 0 failed, before activation.
+
+**Failure behavior**, Claude Code 2.1.358, headless `claude -p` sessions in temporary folders, `Read` tool:
+
+| Hook fixture | Result |
+|---|---|
+| Exit 0 | Read allowed |
+| Exit 2 | Read blocked |
+| Crash, no `onFailure` | Read allowed |
+| Crash, `onFailure: "block"` | Read blocked |
+| Missing script, `onFailure: "block"` | Read blocked |
+| 2-second timeout, `onFailure: "block"` | Read blocked |
+
+**Lifecycle checks** in the interactive project session:
+
+| Operation | Result |
+|---|---|
+| `Write` of `.env.hooktest` | Blocked; file not created |
+| `Write` of `.env.hooktest.example` | Allowed |
+| `git clean -fn`, Bash and PowerShell | Blocked |
+| `git clean -n`, Bash and PowerShell | Allowed |
+
+No destructive command was executed. Temporary files were removed.
+
+**Acceptance and pre-commit review:** the user accepted the phase. The 11 changed and new files were reviewed: no unintended changes, secret patterns, email addresses or personal paths found; hook syntax checks passed; `settings.json` holds hook registration only.
+
+### Known limitations
+
+- Guardrails only; see the [bypass paths](SECURITY.md#development-guardrails).
+- Failure behavior was verified headless, not by breaking hooks in an interactive session.
+- `Edit` and `NotebookEdit` were covered by direct tests, not live.
+- Not tested on macOS or Linux.
+
+### Pending decisions and dependencies
+
+- Scope of 0.26C, 0.26D and 0.27. 0.26E covers skill behavior verification.
+- The tests have no `npm` script until Phase 1A.

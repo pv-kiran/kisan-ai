@@ -1,6 +1,6 @@
 # Security and Privacy
 
-These are requirements and planned controls. None is implemented yet.
+These are requirements and planned controls for the application; none is implemented yet. The only controls in place are the [development guardrails](#development-guardrails).
 
 ## Threats and planned controls
 
@@ -45,3 +45,37 @@ Applicable Indian data protection obligations, including the Digital Personal Da
 ## User-facing safety
 
 Show that Kisan AI is not official, that eligibility results are indicative, and where to confirm them.
+
+## Development guardrails
+
+Two [hooks](DEVELOPMENT.md#claude-code-hooks) limit some mistakes by Claude Code on a developer machine. They are **not a security boundary** and do not protect the application.
+
+### Protected files
+
+Blocked for `Write`, `Edit` and `NotebookEdit`: `.env`, `.env.*`, `*.env`, ignoring case. Allowed: `.env.example` and `.env.*.example`.
+
+### Blocked commands
+
+| Group | Commands |
+|---|---|
+| Git | `reset --hard`; `clean` with force; push with force, lease, delete, mirror, `+` or `:` refspec; `branch -D`; `stash drop`/`clear`; `filter-branch`; `filter-repo`; `checkout`/`restore` of `.` |
+| Recursive delete | `rm -r`/`--recursive`; `Remove-Item -Recurse` and aliases; `rd`, `rmdir`, `del` with `/s` |
+| Docker volumes | `compose down -v`; `volume rm`/`prune`; `system prune --volumes`; `supabase stop --no-backup` |
+
+### Intentional false positives
+
+- Every recursive deletion, including `node_modules` and `.next`.
+- Destructive-command dry runs such as `git clean -fn`.
+- A heredoc line that starts with a listed command.
+
+When a block is justified, the developer decides and runs the command. Bypassing is not routine practice.
+
+### Known bypass paths
+
+- Shell commands can create, change or delete `.env` files. Nothing stops them being read.
+- Commands inside scripts, `npm` scripts, `bash -c`, `powershell -Command`, `Invoke-Expression`, variables or aliases.
+- Other deletion routes: `find -delete`, language APIs such as `fs.rmSync`, a PowerShell pipeline into `Remove-Item` without `-Recurse`.
+- Command substitution inside double quotes, and unusual quoting or option forms.
+- Unlisted destructive commands, such as `supabase db reset`.
+- Other tools, including MCP tools, and anything run outside Claude Code (including `!` commands you type).
+- Claude can edit the hooks and `settings.json`; `disableAllHooks` turns them off. Review changes to them.
