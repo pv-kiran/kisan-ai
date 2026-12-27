@@ -4,9 +4,9 @@ Phases are finalized; exit criteria are proposed. Each phase follows the [workfl
 
 | Phase | Scope | Exit criteria | Status |
 |---|---|---|---|
-| 0 | Project preparation and documentation (0.24: documentation; 0.25: project rules; 0.26A: Claude Code skills; 0.26B: hooks; 0.26C: read-only subagents; 0.26D: permissions, settings and MCP review; 0.26E: integrated workflow and behavior verification; 0.27: final preparation review) | Documents reviewed and accepted | 0.24, 0.25, 0.26A, 0.26B, 0.26C, 0.26D and 0.26E accepted; 0.27 not started |
-| 1 | **Application foundation** (1A–1E) | All sub-phases meet their criteria | Not started |
-| 1A | Next.js foundation | App runs; lint, type check and a test pass | Not started |
+| 0 | Project preparation and documentation (0.24: documentation; 0.25: project rules; 0.26A: Claude Code skills; 0.26B: hooks; 0.26C: read-only subagents; 0.26D: permissions, settings and MCP review; 0.26E: integrated workflow and behavior verification; 0.27: final preparation review) | Documents reviewed and accepted | Complete |
+| 1 | **Application foundation** (1A–1E) | All sub-phases meet their criteria | In progress |
+| 1A | Next.js foundation (learning milestones 1A.1–1A.7) | App runs; lint, type check and a test pass | Complete; visual responsive check [pending](STEP.md#phase-1a-closure) |
 | 1B | Local Supabase | CLI resolved; local stack runs within memory limits; migration applies | Not started |
 | 1C | LiteLLM Proxy | Pinned image runs; keys come from environment | Not started |
 | 1D | Gemini and Groq | Verified model IDs; streamed test response; provider terms reviewed | Not started |
@@ -20,8 +20,22 @@ Phases are finalized; exit criteria are proposed. Each phase follows the [workfl
 | 8 | RAG playground, evaluation, observability | Repeatable experiment comparison and tracing | Not started |
 | 9 | Production engineering and deployment: security, caching, resilience, CI/CD | Production build runs locally; security review done; cloud options evaluated at ₹0 | Not started |
 
+## Four-week schedule
+
+A target for the portfolio version, not a commitment. Phase order does not change.
+
+| Week | Work | Keep it small by |
+|---|---|---|
+| 1 | 1A–1E; start source verification and find a Malayalam and Hindi reviewer | Treating 1C–1E as one slice |
+| 2 | Phase 2: cited chat and baseline metrics | One scheme first |
+| 3 | Phases 4–6: authentication, minimal admin, eligibility, comparison | No polished dashboard |
+| 4 | Phase 7, evaluation results, hardening, demo | Playground as a script and report |
+
+**Cut first:** all but one measured Phase 3 improvement, the playground interface and cloud deployment. Security, verified citations, deterministic eligibility and tests are not cut.
+
 ## Dependencies to watch
 
+- One verified Kerala scheme is required. Which one is not yet chosen; decide before Phase 5.
 - Real content cannot be ingested until a source passes the [checklist](DATA_SOURCES.md#pre-ingestion-checklist).
 - Real farmer data cannot be processed until [provider terms](SECURITY.md#privacy) are verified.
 - Comparison (Phase 6) waits until PM-Kisan Maandhan Yojana sources are verified.

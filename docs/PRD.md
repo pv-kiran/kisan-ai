@@ -13,7 +13,7 @@ Scheme information is spread across portals, guidelines and circulars, changes o
 | Farmer | Plain-language answers in their language, with sources |
 | Family member | Help a farmer find and understand schemes |
 | Administrator | Add, update and retire knowledge base documents |
-| AI developer | Experiment with retrieval and measure quality |
+| AI developer (authorized) | Experiment with retrieval and measure quality |
 
 ## MVP features
 
@@ -24,7 +24,7 @@ Scheme information is spread across portals, guidelines and circulars, changes o
 | 3 | Eligibility checker | Same inputs give the same result; shows the rule and source behind each outcome; supports "cannot determine" | 6 |
 | 4 | Scheme comparison | Side-by-side fields from verified data; missing values shown as unknown | 6 |
 | 5 | Admin dashboard | Only administrators can manage documents; ingestion status and provenance visible | 5 |
-| 6 | RAG playground | Compare retrieval settings against an evaluation set | 8 |
+| 6 | RAG playground | Compare retrieval settings against an evaluation set; only administrators and authorized developers can use it | 8 |
 | 7 | Authentication and profiles | Users see only their own profile; only necessary fields are collected | 4 |
 
 ## Languages and coverage
@@ -37,6 +37,8 @@ English, Malayalam and Hindi. Central government and Kerala schemes. The knowled
 |---|---|
 | Guest chat | Public access, with server-side rate limits and abuse prevention. Closed to real users until [provider terms](SECURITY.md#privacy) and abuse controls are verified |
 | Second scheme | PM-Kisan Maandhan Yojana, subject to source verification |
+| Kerala coverage | At least one verified Kerala scheme; selection deferred |
+| RAG playground access | Administrators and authorized developers only, checked on the server |
 | Deployment | Local-first; cloud hosting evaluated later |
 | Additional AI API budget | ₹0 |
 | License | MIT, original application code only |
@@ -56,5 +58,6 @@ English, Malayalam and Hindi. Central government and Kerala schemes. The knowled
 
 ## Open questions
 
+- Which Kerala scheme? Deferred; decide before Phase 5.
 - Is voice input needed later? It is not in the MVP.
 - Who performs the human review of Malayalam and Hindi answers?

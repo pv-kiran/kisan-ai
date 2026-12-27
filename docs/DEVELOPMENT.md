@@ -29,6 +29,25 @@ Resolve in Phase 1B. Neither observation shows the reported version is wrong.
 
 Running the local Supabase stack and LiteLLM together may be tight within Docker's memory. Measure in Phases 1B and 1C, disable unused services, and avoid local models.
 
+## Application setup and commands
+
+`npm ci` installs the exact versions in the lockfile.
+
+| Command | Does |
+|---|---|
+| `npm run dev` | Development server on http://localhost:3000 |
+| `npm run build` then `npm start` | Production build and server |
+| `npm run lint` | ESLint; warnings fail |
+| `npm run typecheck` | Generates route types, then runs `tsc` |
+| `npm test` | Unit and component tests in `src/`, once |
+| `npm run test:hooks` | Claude Code hook tests (Node test runner) |
+
+- **Version limits:** TypeScript stays below 6.1 and ESLint on 9 because of `eslint-config-next` 16.5.3 and its plugins; jsdom stays on 29 because later versions need Node 24.15. npm reports ESLint 9 as no longer supported, so revisit when the plugins accept 10.
+- **Agent files:** `next.config.ts` turns off `agentRules` and `experimental.agentUpgrade`, which would write to `AGENTS.md`. This also turns off Next.js upgrade and security reminders, so run `npm audit` at each phase.
+  - **Status:** accepted temporarily.
+  - **Limitations:** the option is experimental and may change or disappear. `npm audit` covers dependency advisories but does not announce new Next.js releases.
+  - **Review at every Next.js upgrade:** check that both options still exist and behave the same, whether `agentUpgrade` can be turned back on, and that `next dev` leaves no `AGENTS.md`.
+
 ## Workflow
 
 1. Explain the relevant concepts.
@@ -202,7 +221,7 @@ Total use was about 1.6k (4.1%) lower, and combined MCP use about 1.6k (17.6%) l
 
 ## Git conventions (proposed)
 
-- One branch per phase: `phase/1a-nextjs-foundation`.
+- One branch per phase: `phase-1a-nextjs-foundation`.
 - [Conventional Commits](https://www.conventionalcommits.org/): `docs:`, `feat:`, `fix:`, `test:`, `chore:`, `refactor:`.
 - The first commit on `main` is the Phase 0 documentation baseline. Phase branches start from it.
 

@@ -83,3 +83,31 @@ Details: [Development](DEVELOPMENT.md#claude-code-settings-permissions-and-mcp).
 | Permissive test mode | Auto-accepting edits in a disposable copy shows whether a skill stops by itself |
 | Checking the checker | A string check or a summary can be wrong; read the transcript |
 | Side effects of deny rules | A rule can hide more than intended, as with templates in search |
+
+## Next.js foundation (Phase 1A)
+
+Phase 1A has learning milestones 1A.1–1A.7; 1A.6 was the implementation.
+
+| Concept | In short |
+|---|---|
+| Server Components | The default; the home page ships no client code of its own |
+| Separate checks | Build, type check, lint and tests each catch different problems |
+| Generated types | `next typegen` makes type checking work on a fresh clone |
+| Peer and engine ranges | The newest release is not always installable together |
+| Lockfile | `npm ci` reproduces exactly what was tested |
+| A test that can fail | Break the behavior once to see the test catch it |
+| Tool side effects | A dev server can write files; check `git status` after running it |
+
+### Assessment results
+
+| Milestone | Score |
+|---|---|
+| 1A.1 | 10/10 |
+| 1A.2 | 9/10 |
+| 1A.3 | 8/10 |
+| 1A.4 | 6/10 (targeted reassessment: 4/4) |
+| 1A.5 | 9/10 |
+| 1A.6 | Implementation; no assessment |
+| 1A.7 | 9/10 |
+
+Original assessments: **51/60 (85%)**. The reassessment is not included in that total. Scores are as reported by the learner.

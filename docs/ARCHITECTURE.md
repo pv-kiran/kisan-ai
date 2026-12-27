@@ -1,6 +1,6 @@
 # Architecture
 
-Nothing here is implemented yet. Each item is marked **Finalized** (agreed), **Proposed** (needs validation) or **Open** (undecided).
+Only the application shell (Phase 1A) is implemented. Each item is marked **Finalized** (agreed), **Proposed** (needs validation) or **Open** (undecided).
 
 A modular monolith with feature-based folders.
 
@@ -133,6 +133,7 @@ An LLM may help explain a result but never produces or changes it.
 
 | Decision | Resolve by |
 |---|---|
+| Which verified Kerala scheme to include | 5 |
 | LangChain model client and stream adapter | 1D, 2 |
 | Embeddings via LiteLLM; model and dimension | 2 |
 | Abstention threshold and post-stream citation failure handling | 2 |

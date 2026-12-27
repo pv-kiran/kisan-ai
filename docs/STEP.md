@@ -1,6 +1,6 @@
 # Step Log
 
-Records completed work. Planning and implementation are listed separately. **No application features have been implemented.**
+Records completed work. Planning and implementation are listed separately. **No product features have been implemented.**
 
 ## Planning milestones (no implementation)
 
@@ -466,3 +466,87 @@ See [Learning](LEARNING.md#behavioral-verification-phase-026e).
 - **Accepted by the user:** the env deny rules stay unchanged, and `.example` templates remain hidden from `Grep` and `Glob`.
 - **Acceptance:** the user accepted this phase.
 - 0.27: final preparation review.
+
+## Phase 0.27: Final preparation review (2026-12-27)
+
+A read-only review found no blockers for Phase 1A. Phase 0 is closed. Decisions recorded: the RAG playground is for administrators and authorized developers; one verified Kerala scheme is still required, with the choice deferred; a [four-week schedule](ROADMAP.md#four-week-schedule) with a cut list.
+
+## Phase 1A: Next.js foundation (2026-12-27)
+
+### What was done
+
+Added a Next.js App Router application with strict TypeScript, Tailwind, ESLint, Vitest and React Testing Library, and a home page previewing three planned features with the non-official disclaimer.
+
+### Why it was done
+
+It is the base every later vertical slice builds on.
+
+### How it works
+
+`src/app/layout.tsx` and `page.tsx` are Server Components, prerendered as static content. Tailwind runs through PostCSS. Vitest runs only `src/**` tests.
+
+`create-next-app` 16.5.3 ran in an empty scratchpad folder. Its `tsconfig.json` and ESLint config were reused; its README, `.gitignore`, images, icon and Google fonts were not. Its current template also uses `@tailwindcss/turbopack`, `cacheComponents` and `partialPrefetching`; these were left out in favor of the approved PostCSS setup and no advanced caching.
+
+### Concepts learned
+
+See [Learning](LEARNING.md#nextjs-foundation-phase-1a).
+
+### Implementation files
+
+- Added: `package.json`, `package-lock.json`, `next.config.ts`, `tsconfig.json`, `eslint.config.mjs`, `postcss.config.mjs`, `vitest.config.mts`, `vitest.setup.ts`, `src/app/{layout.tsx,page.tsx,page.test.tsx,globals.css}`
+- Modified: `README.md`, `CLAUDE.md` (status text), and `docs/` roadmap, PRD, architecture, development, learning and this log
+
+### Verification results
+
+| Check | Result |
+|---|---|
+| `npm run lint` | Passed |
+| `npm run typecheck` | Passed |
+| `npm test` | 4 passed; exits; runs only `src/app/page.test.tsx` |
+| `npm run test:hooks` | 135 passed |
+| `npm run build` | Passed; `/` prerendered as static |
+| `npm start`, request `/` | 200 with the title, three previews and disclaimer; no buttons |
+| Fresh clone: `npm ci`, type check, tests | Passed |
+| Deliberately removed disclaimer text; added type error | The test and `tsc` failed as expected |
+| `npm run dev` | No `AGENTS.md` after the fix below; `CLAUDE.md` unchanged |
+| `npm audit` | 0 vulnerabilities |
+
+### Problems found
+
+- With only `agentRules: false`, `next dev` still wrote an upgrade-reminder block to `AGENTS.md`. Setting `experimental.agentUpgrade: false` removed it.
+- `npm ls` lists `tslib` as extraneous. The lockfile marks it optional, used by a WebAssembly fallback.
+
+### Scoped rules (observed once, desktop session)
+
+| Rule | Observed |
+|---|---|
+| `nextjs.md`, `typescript.md`, `testing.md` | Loaded after `Read` of `src/app/page.tsx` and `page.test.tsx` |
+| `supabase.md`, `rag.md` | Not loaded; no matching files were opened |
+
+Creating the files with shell commands had not loaded them. Loading on `Write` or `Edit` was not tested, and loading does not prove a rule will be followed.
+
+### Known limitations
+
+- The phone-width layout has not been checked visually.
+- No end-to-end or accessibility tests yet; Vitest cannot render `async` Server Components.
+- ESLint 9 is reported as no longer supported.
+- Verified on Windows only; there is no CI.
+
+### Pending decisions and dependencies
+
+- Review and commit of Phase 1A.
+- Supabase CLI and Docker memory: Phase 1B.
+
+## Phase 1A closure
+
+The user accepted Phase 1A. It is complete, with these points open.
+
+| Item | State |
+|---|---|
+| Phone-width and responsive visual check | **Pending, not passed.** Do it in the next UI session |
+| `experimental.agentUpgrade: false` | Accepted temporarily; [review at each Next.js upgrade](DEVELOPMENT.md#application-setup-and-commands) |
+| Memory use | Investigate in Phase 1B; the local-first architecture is unchanged |
+
+While the session was idle, the production server was stopped because the machine was critically low on memory. The cause was not measured.
+
+Learning scores are under [Learning](LEARNING.md#assessment-results): 51/60 (85%) on the original assessments.

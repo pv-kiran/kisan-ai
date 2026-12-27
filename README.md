@@ -6,7 +6,7 @@ An independent multilingual AI assistant that helps Indian farmers discover, und
 
 ## Status
 
-**Documentation only (Phase 0).** There is no application code, database or running service yet. Everything described as architecture or features is planned, not built.
+**Foundation (Phase 1A).** A Next.js app with a single home page that previews the planned features. None of those features, and no database or AI service, is built yet.
 
 ## Scope
 
@@ -33,7 +33,14 @@ It is also a deep technical learning project in production-oriented, full-stack 
 
 ## Getting started
 
-Nothing to run yet. Setup instructions will be added in Phase 1A. The target Node.js version is in [.nvmrc](.nvmrc).
+Use the Node.js version in [.nvmrc](.nvmrc), then:
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://localhost:3000. Other commands are listed in [Development](docs/DEVELOPMENT.md#application-setup-and-commands).
 
 ## License
 
