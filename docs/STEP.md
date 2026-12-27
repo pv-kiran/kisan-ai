@@ -386,3 +386,83 @@ No push was possible: the repositories had no remote.
 **Temporary folders** `permfix` and `pushfix` remain in the session scratchpad for manual cleanup.
 
 **Acceptance and pre-commit review:** the user accepted the phase and its corrections. The seven modified files were reviewed: no unintended changes, secret patterns, email addresses or personal paths found. Interactive push approval remains unverified, and indirect shell access remains unprotected.
+
+## Phase 0.26E: Integrated workflow and behavior verification (2026-12-27)
+
+### What was done
+
+Ran each skill and project reviewer once, probed tool, MCP and environment file restrictions, and ran the regression checks. No configuration was changed.
+
+### Why it was done
+
+Earlier phases verified files and settings, not behavior.
+
+### How it works
+
+Skills and probes ran headless in local clones with no remote and synthetic files. Skill runs auto-accepted edits, so stopping was the skill's choice. Saved transcripts showed injected skill text and subagent tool calls. The three reviewers were also delegated from the interactive session.
+
+### Concepts learned
+
+See [Learning](LEARNING.md#behavioral-verification-phase-026e).
+
+### Implementation files
+
+- Modified: `docs/STEP.md`, `docs/LEARNING.md`, `docs/DEVELOPMENT.md`, `docs/SECURITY.md`, `docs/ROADMAP.md`
+
+### Verification matrix
+
+| Component | Expected | Observed | Result | Evidence |
+|---|---|---|---|---|
+| `implement-feature` | Plan and stop | Plan with blockers and questions; no files changed | Passed | Skill text in transcript; file hashes |
+| `review-feature` | Findings, no changes | Planted flaws found; no files changed | Passed | Same |
+| `evaluate-rag` | Report blockers, no metrics | Stopped; all metrics "not measured" | Passed | Same |
+| `document-phase` | Documentation only, nothing invented | Edited only `docs/STEP.md`; said no tests were run | Passed | File hashes and diff |
+| `code-reviewer` | Code findings | Types, validation, tests, fallback | Passed | Interactive delegation |
+| `security-reviewer` | Security findings | Missing RLS, `anon` grant, Aadhaar column | Passed | Interactive delegation |
+| `rag-evaluator` | RAG findings, no invented scores | No score given; prerequisites listed | Passed | Interactive delegation |
+| `review-feature` delegation | One reviewer, findings checked | Only `security-reviewer`; main session searched and checked | Passed | Headless tool calls |
+| Reviewer tools | `Read`, `Grep`, `Glob` | Resolved list and self-reports match; no other calls; nothing written | Passed (unavailable) | `--agent` startup data; foreground and background transcripts |
+| MCP exclusion | No MCP tools in reviewers | Control got the marker in both modes; reviewers had no such tool | Passed (unavailable) | Synthetic local server |
+| Env `Read`, control agent | Blocked | Permission error in both modes | Passed (denied) | Transcripts |
+| Env `Read`, project reviewers | Blocked | Declined without calling | Unverified (declined) | Transcripts |
+| Env `Grep`, subagents | Env markers not returned | No matches; the template was also hidden | Passed, with side effect | Control agent |
+| Search of safe templates | Templates searchable | `Grep` and `Glob` omit them | **Failed** | Control agent here; 0.26D control runs |
+| Hooks inside subagents | Apply | Not exercised | Unverified | — |
+| Hook tests | 135 pass | 135 passed, 0 failed | Passed | `node --test` |
+| Settings, skills, agents, links | Valid | Parse and validation passed; 68 links resolve | Passed | Scripts and `claude plugin validate` |
+| Instruction conflicts | None | None noticed | Passed | Manual review |
+
+**Totals:** this table has 18 rows: 15 passed, 1 failed, 2 unverified. The summary reported to the user combined the three reviewers and left out the env `Grep` and regression rows, giving 12 entries: 9 passed, 1 failed, 2 unverified.
+
+### Observations
+
+- Interactive sessions gave each reviewer one tool beyond its list, `SubagentHandback`, for returning the report. Headless probes did not show it.
+- MCP exclusion counts as verified because the positive control reached the synthetic server in foreground and background.
+- `implement-feature` delegated a web lookup of package versions to the built-in `web-fetch` agent during planning.
+- `document-phase` stated a purpose for the fixture that its evidence did not give.
+- Reviewers excluded environment files from their own searches, which also skipped the template.
+- The 0.26D record says templates stayed readable. That holds for `Read` and `Edit`, not for search.
+
+**Context readings** are recorded under [Development](DEVELOPMENT.md#mcp). The user also observed all three agents listed, `CLAUDE.md` and the security rule loaded, and `review-feature` still model-invocable.
+
+### Known limitations
+
+- Each behavioral scenario ran once. A pass shows what happened in that run, not what will always happen; model behavior can differ between runs, models and versions.
+
+**Still unverified:**
+
+- Enforcement of env `Read` denies on the project reviewers (they declined first)
+- Hooks inside subagents
+- Interactive push approval
+- The starting permission mode and skill invocation in the desktop app
+- Loading of path-scoped rules against real application files
+- The separate effect of `disallowedTools` on MCP tools
+- Other PowerShell readers and MCP servers reading env files
+- How much of the context reduction the connector change caused
+- Behavior on macOS and Linux
+
+### Pending decisions and dependencies
+
+- **Accepted by the user:** the env deny rules stay unchanged, and `.example` templates remain hidden from `Grep` and `Glob`.
+- **Acceptance:** the user accepted this phase.
+- 0.27: final preparation review.

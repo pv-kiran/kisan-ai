@@ -88,15 +88,15 @@ Tested with synthetic files on Claude Code 2.1.358 (Windows).
 |---|---|
 | `Read`, root, nested and uppercase names | Blocked |
 | `Edit` and `Write` | Blocked |
-| `Grep`, `Glob` | Denied files omitted (documented as best effort) |
+| `Grep`, `Glob` | Denied files omitted (documented as best effort). The `.example` templates are omitted too |
 | Bash `cat`, PowerShell `Get-Content` | Blocked |
-| Templates `.env.example`, `.env.*.example` | Readable and editable |
+| Templates `.env.example`, `.env.*.example` | Readable and editable, but **not found by `Grep` or `Glob`** |
 | Bash `grep -r` over a directory | **Not protected** |
 | A script that opens the file | **Not protected** |
 | MCP servers, programs outside Claude Code | **Not protected** (documented; not tested) |
 | Other PowerShell readers such as `Select-String` | **Not established** |
 | Files outside the project directory | Not covered by these rules |
-| Subagents | Rules are documented to apply; not tested |
+| Subagent `Read` | Blocked for a control agent, foreground and background. The project reviewers declined by instruction, so enforcement was not exercised for them |
 
 ### Push approval gaps
 

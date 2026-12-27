@@ -148,7 +148,8 @@ Each sets `tools: Read, Grep, Glob`, `disallowedTools: mcp__*` and `model: inher
 **Limits**
 
 - Reviewers cannot run commands, so the main session supplies requirements, changed files, diff information and test evidence.
-- The tool list is configuration that has **not been verified at runtime**. The same applies to MCP exclusion: the docs say background subagents keep MCP tools, and how `mcp__*` and the allowlist apply to them is unconfirmed.
+- Observed on 2.1.358: each reviewer had only `Read`, `Grep` and `Glob`, with no write, shell or MCP tools, in foreground and background. Interactive sessions also give a `SubagentHandback` tool for returning the report.
+- MCP exclusion was tested with a synthetic local server. The allowlist alone resolved without MCP tools, so the separate effect of `disallowedTools` was not isolated.
 - Not reading environment files is an instruction only. `Read` and search tools can open them, and the hooks block only writes.
 - They load `CLAUDE.md` and project rules, run in the session's permission mode, and project hooks apply ([docs](https://code.claude.com/docs/en/sub-agents)).
 
@@ -186,7 +187,18 @@ Nothing is required for Kisan AI. The claude.ai connectors (Gmail, Calendar, Dri
 
 After disabling, a session may report these connectors as blocked by an organization policy. Comparing `claude mcp list` inside and outside the project showed the project setting is what removes them.
 
-**Comparing context use:** the last reading before this change was 7.1k tokens of MCP tools and 2k of MCP server instructions (all servers together). Start a new session in this folder, run `/context all` and compare those two rows. No saving has been measured yet.
+**Context use**, from `/context all` as observed by the user before and after the connectors were disabled:
+
+| Row | Before | After |
+|---|---|---|
+| Total | 39.4k | 37.8k |
+| MCP tools | 7.1k | 6.2k |
+| MCP server instructions | 2k | 1.3k |
+| Custom agents | not reported | 267 |
+| Skills | 6.8k | 6.8k |
+| Free space | 327.6k | 329.2k |
+
+Total use was about 1.6k (4.1%) lower, and combined MCP use about 1.6k (17.6%) lower. These are different sessions with rounded figures, so this is not an exact measurement of what the change caused. The connector tools were no longer listed.
 
 ## Git conventions (proposed)
 

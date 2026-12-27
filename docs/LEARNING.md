@@ -72,3 +72,14 @@ Details: [Development](DEVELOPMENT.md#claude-code-subagents).
 | MCP scope and context | Each connected server adds tools, instructions and risk |
 
 Details: [Development](DEVELOPMENT.md#claude-code-settings-permissions-and-mcp).
+
+## Behavioral verification (Phase 0.26E)
+
+| Concept | In short |
+|---|---|
+| Configured versus observed | Run the thing; a valid file proves little about behavior |
+| Positive control | A restriction result counts only if an unrestricted run succeeds |
+| Unavailable, denied, declined | No tool, a blocked call and a model's choice are different guarantees |
+| Permissive test mode | Auto-accepting edits in a disposable copy shows whether a skill stops by itself |
+| Checking the checker | A string check or a summary can be wrong; read the transcript |
+| Side effects of deny rules | A rule can hide more than intended, as with templates in search |
