@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+
+# Next.js and build output
+/.next/
+/out/
+/build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Environment files and secrets (examples are committed)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Test output
+/coverage/
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
+
+# Supabase local state only.
+# supabase/config.toml, supabase/migrations/ and supabase/seed.sql must stay tracked.
+supabase/.temp/
+supabase/.branches/
+
+# Deployment
+.vercel/
+
+# Logs
+*.log
+
+# Local tool settings
+.claude/settings.local.json
+CLAUDE.local.md
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

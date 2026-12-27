@@ -1,0 +1,119 @@
+# Development
+
+## Environment
+
+Checked from the Windows side on 2026-12-27:
+
+| Item | Value |
+|---|---|
+| Node.js | 24.13.0 |
+| npm | 11.8.0 |
+| Git | 2.45.1.windows.1 |
+| Docker | 28.5.1 |
+| Docker Compose | 2.40.3 (desktop) |
+| Claude Code | 2.1.358 |
+| Docker memory | 3.662 GiB |
+| Logical processors | 16 |
+
+Reported by the user, not re-checked: Windows with WSL2, about 8 GB physical RAM.
+
+### Supabase CLI
+
+- **Observed (by the user):** `npx supabase --version` returned `3.8.0`.
+- **Observed (2026-12-27):** no `supabase` command on the Windows PATH or in global npm packages. WSL was not checked.
+- **Unverified:** global installation, which package `npx` resolved, and compatibility.
+
+Resolve in Phase 1B. Neither observation shows the reported version is wrong.
+
+### Resource limits
+
+Running the local Supabase stack and LiteLLM together may be tight within Docker's memory. Measure in Phases 1B and 1C, disable unused services, and avoid local models.
+
+## Workflow
+
+1. Explain the relevant concepts.
+2. Inspect the existing codebase.
+3. Propose an implementation plan.
+4. **Wait for approval.**
+5. Implement only the approved scope.
+6. Run lint, type checking and relevant tests.
+7. Review security and architecture implications.
+8. Explain what was implemented, why and how.
+9. Record changed files and actual results in [STEP.md](STEP.md).
+10. **Wait for approval** before the next phase.
+
+No commits, pushes, dependency installs or destructive operations without approval.
+
+## Claude Code rules
+
+| File in `.claude/rules/` | Loads |
+|---|---|
+| `security.md` | Every session |
+| `typescript.md` | TypeScript files |
+| `nextjs.md` | App, feature, component, hook and Next.js config files |
+| `supabase.md` | `supabase/`, Supabase clients, feature `data/` folders |
+| `rag.md` | AI libraries, AI-related features, scripts, LiteLLM config, migrations |
+| `testing.md` | Source, script, database and test files |
+
+Exact patterns are in each file's `paths` front matter; update them when folders change. Path rules load when Claude reads, writes or edits a matching file, not when a shell command changes it ([docs](https://code.claude.com/docs/en/memory)).
+
+Rules are context, not enforcement. Deterministic guarantees come from RLS, types, validation, tests and, later, CI.
+
+To check loading, run `/context all` in a new session and look under memory files. On 2026-12-27 the user observed `CLAUDE.md` (about 1,000 tokens) and `security.md` (475 tokens), with no path rules listed at startup. Path rule loading is still unverified.
+
+## Claude Code skills
+
+| Command | Invoked by | Purpose |
+|---|---|---|
+| `/implement-feature [feature or phase]` | User | Plan, wait for approval, build, test, report |
+| `/review-feature [feature, phase or path]` | User or Claude | Report findings; change nothing |
+| `/evaluate-rag [target]` | User | Offline evaluation; report blockers |
+| `/document-phase [phase]` | User | Record a phase from evidence |
+
+### Anatomy
+
+Each skill is `.claude/skills/<name>/SKILL.md`: YAML front matter, then instructions. `description` says when it applies, `argument-hint` shows in autocomplete, `$ARGUMENTS` receives what you type after the command, and `disable-model-invocation: true` leaves invocation to the user. A skill folder can also hold supporting files (references, examples, scripts) used on demand; these four need none.
+
+### Discovery metadata and instructions
+
+| | Metadata (name, description) | Full instructions |
+|---|---|---|
+| Model-invocable skill | In context from startup | Loaded when invoked |
+| Manual-only skill | Not in Claude's context | Loaded when you invoke it |
+
+This staged loading is progressive disclosure. Once loaded, a skill's text stays in the conversation. Context savings have not been measured here.
+
+### Limits
+
+- Invoking a skill is not approval to implement; the approval gate in `CLAUDE.md` still applies.
+- Skills are instructions, not enforcement. `review-feature` is read-only by instruction only: nothing technically stops a write. Permission prompts and deny rules are separate controls.
+- No skill sets `allowed-tools`, `disallowed-tools`, `context`, `agent` or `model`.
+
+### Checking discovery
+
+Run `/skills`; all four should be listed under project skills. If not, run `/reload-skills` or start a new session. `claude --debug` shows front matter errors. On 2026-12-27 the user observed all four in the skills menu, and only `review-feature` in model context (about 80 tokens). Listing a skill does not show that it behaves correctly ([docs](https://code.claude.com/docs/en/skills)).
+
+## Git conventions (proposed)
+
+- One branch per phase: `phase/1a-nextjs-foundation`.
+- [Conventional Commits](https://www.conventionalcommits.org/): `docs:`, `feat:`, `fix:`, `test:`, `chore:`, `refactor:`.
+- The first commit on `main` is the Phase 0 documentation baseline. Phase branches start from it.
+
+## Testing
+
+| Type | Covers |
+|---|---|
+| Unit (Vitest) | Business logic, eligibility rules, validation |
+| Component | Interactive UI |
+| Integration | Database operations and RLS |
+| Contract | AI provider adapters |
+| E2E (Playwright) | Critical user workflows |
+| Retrieval and generation | See [Evaluation](EVALUATION.md) |
+| Security | Prompt injection and access control, see [Security](SECURITY.md) |
+| Resilience | Provider timeouts, errors and rate limits |
+
+Automated tests mock AI providers. Live evaluations run separately and deliberately, to preserve free-tier quotas.
+
+## Secrets
+
+Keep secrets in untracked `.env*` files. Commit only `.env.example` with placeholder values.

@@ -1,0 +1,184 @@
+# Step Log
+
+Records completed work. Planning and implementation are listed separately. **No application features have been implemented.**
+
+## Planning milestones (no implementation)
+
+Confirmed in the Phase 0.24 brief. Their dates and earlier step numbers are not recorded here.
+
+| Milestone | Outcome |
+|---|---|
+| Product selection | Kisan AI: multilingual agricultural scheme assistant; Central and Kerala; PM-KISAN first |
+| Technical decisions | Stack and ownership boundaries agreed ([Architecture](ARCHITECTURE.md)) |
+| Environment verification | Tool versions recorded ([Development](DEVELOPMENT.md#environment)) |
+| Repository initialization | Git repository on `main`, no commits, directory `kissan_ai` |
+
+## Phase 0.24: Project documentation (2026-12-27)
+
+### What was done
+
+Created the project documentation, `.gitignore` and `.nvmrc`. Agreed during plan approval:
+
+- Product name is "Kisan AI"; the directory keeps the name `kissan_ai`.
+- LangChain → LiteLLM → Vercel AI SDK adapter is the proposed architecture, subject to compatibility testing.
+- Embeddings through LiteLLM stays proposed; no automatic cross-model embedding fallback.
+- Provider terms are verified before real farmer data is processed.
+
+### Why it was done
+
+To fix scope, rules and boundaries before writing code, and to keep decisions, proposals and open questions distinct.
+
+### How it works
+
+`CLAUDE.md` holds the short rules loaded by Claude Code and links to `docs/`, where each topic has one owning document. `.nvmrc` tells compatible version managers which Node.js version to use. `.gitignore` excludes dependencies, build output, secrets and local state while keeping Supabase configuration, migrations and seed files tracked.
+
+### Concepts learned
+
+Introduced in these documents (study is still ahead, see [Learning](LEARNING.md)): vertical-slice development, separation of ownership between RAG, routing and streaming, why embedding spaces cannot be mixed, abstention, and deterministic eligibility.
+
+### Implementation files
+
+`README.md`, `CLAUDE.md`, `.gitignore`, `.nvmrc`, and in `docs/`: `PRD.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `DEVELOPMENT.md`, `SECURITY.md`, `DATA_SOURCES.md`, `EVALUATION.md`, `LEARNING.md`, `STEP.md`.
+
+### Verification results
+
+Run on 2026-12-27:
+
+| Check | Result |
+|---|---|
+| All 13 files exist | Passed |
+| `.nvmrc` contains `24.13.0` | Passed |
+| Internal Markdown links and anchors (32) | Passed |
+| Code fences balanced | Passed |
+| `git check-ignore`: 10 sample secret and generated paths ignored | Passed |
+| `git check-ignore`: 9 sample paths, including Supabase config, migration and seed, not ignored | Passed |
+| `git status` | 13 untracked files; no commits |
+
+External URLs were not requested.
+
+### Known limitations
+
+- No application code, so lint, type checking and tests do not apply.
+- Data sources, model IDs, embedding dimensions, dependency versions and provider terms are unverified.
+- Mermaid diagrams have not been rendered.
+- Supabase CLI [status](DEVELOPMENT.md#supabase-cli) is unresolved.
+- No license chosen (resolved in Phase 0.25).
+
+## Phase 0.25: Project rules (2026-12-27)
+
+Phase 0.24 was accepted by the user. Nothing has been committed.
+
+### What was done
+
+Added six Claude Code rule files and an MIT license, and recorded the [finalized decisions](PRD.md#finalized-decisions). Swapped Phases 4 and 5 so authentication precedes admin work, placed application rate limiting in Phase 2, and added the `src/lib/ai/` and `data/` folder conventions. No folders were created.
+
+### Why it was done
+
+To put domain guidance in front of Claude when it is relevant, and to remove the admin-before-authentication risk in the earlier roadmap.
+
+### How it works
+
+`security.md` has no front matter, so it loads every session. The others declare `paths` and load when a matching file is used. `CLAUDE.md` keeps the hard constraints, including testing and security obligations. See [Development](DEVELOPMENT.md#claude-code-rules).
+
+### Concepts learned
+
+Global versus path-scoped rules; instructions versus enforcement; citation ID validity versus citation correctness; provider-level versus application-level rate limiting.
+
+### Implementation files
+
+- Created: `LICENSE`, and `security.md`, `typescript.md`, `nextjs.md`, `supabase.md`, `rag.md`, `testing.md` in `.claude/rules/`
+- Modified: `README.md`, `CLAUDE.md`, and in `docs/`: `PRD.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `DEVELOPMENT.md`, `SECURITY.md`, `DATA_SOURCES.md`, `EVALUATION.md`, `LEARNING.md`, `STEP.md`
+
+### Verification results
+
+Static checks, run on 2026-12-27:
+
+| Check | Result |
+|---|---|
+| Six rule files exist | Passed |
+| Front matter shape (five path rules), checked by script, not a YAML parser | Passed |
+| `security.md` has no path restriction | Passed |
+| Glob patterns against 19 sample paths | Passed |
+| Internal links and anchors (38), code fences | Passed |
+| `LICENSE` and rule files not ignored by Git | Passed |
+| `git status`: 20 untracked documentation, rule and config files; no commits | Passed |
+| Old phase numbering and `src/lib/rag` references; manual contradiction review | No conflicts found |
+
+At the end of the phase, runtime rule loading was not verified.
+
+**Observed by the user afterwards with `/context all`:**
+
+- `CLAUDE.md`: about 1,000 tokens.
+- `.claude/rules/security.md`: 475 tokens.
+- The five path rules were not listed among startup memory files, consistent with their scope.
+
+Actual loading of path rules is deferred until matching application files exist.
+
+### Known limitations
+
+- Path rule loading has not been verified. Startup loading of `CLAUDE.md` and `security.md` was observed by the user.
+- Patterns were tested with Node's glob matcher, which may differ from Claude Code's.
+- Rules do not enforce anything.
+- The MIT text mentions "associated documentation files"; the narrower code-only scope is stated in the README.
+- PM-Kisan Maandhan Yojana sources are unverified.
+
+## Phase 0.26A: Claude Code skills (2026-12-27)
+
+Phase 0.25 was accepted by the user. Nothing has been committed.
+
+### What was done
+
+Added four project skills: `implement-feature`, `review-feature`, `evaluate-rag` and `document-phase`. Recorded the user's `/context all` results under Phase 0.25.
+
+### Why it was done
+
+To make the planning, review, evaluation and documentation workflows repeatable.
+
+### How it works
+
+Each skill is an inline `SKILL.md` that takes `$ARGUMENTS`. Only `review-feature` can be invoked by Claude. `implement-feature` records to this file directly; `document-phase` can be run separately to refine it. See [Development](DEVELOPMENT.md#claude-code-skills).
+
+### Concepts learned
+
+Skill anatomy, discovery and activation, manual versus automatic invocation, progressive disclosure, supporting resources, invocation versus approval, instructions versus enforcement ([Learning](LEARNING.md#claude-code-skills-phase-026a)).
+
+### Implementation files
+
+- Created: `SKILL.md` in each of `.claude/skills/implement-feature/`, `review-feature/`, `evaluate-rag/` and `document-phase/`
+- Modified: `docs/STEP.md`, `docs/DEVELOPMENT.md`, `docs/LEARNING.md`, `docs/ROADMAP.md`
+
+### Verification results
+
+| Level | Check | Result |
+|---|---|---|
+| Static | `claude plugin validate .claude --strict` (2.1.358) | Passed |
+| Static | Script: front matter fields, names match folders, invocation settings, no excluded fields, `$ARGUMENTS` | Passed, 0 failures |
+| Static | Internal links and anchors (51 before this record), code fences | Passed |
+| Static | Skill files not ignored by Git; `git status` shows 24 untracked files, no commits | Passed |
+| Static | Manual contradiction review against `CLAUDE.md` and rules | No conflicts found |
+| Runtime discovery | Skills menu in Claude Code | All four available (observed by the user) |
+| Invocation | Running each skill | Not performed |
+| Behavior | Skills follow their workflows | Not verified |
+
+### Observed by the user after the phase
+
+Phase 0.26A was accepted.
+
+| `/context all` | Previous | Current |
+|---|---|---|
+| Total context (of 400k) | 39.3k | 39.4k |
+| Skills | 6.7k | 6.8k |
+
+`review-feature` was the only project skill listed in model context (about 80 tokens). The three manual-only skills were not listed, consistent with their settings. These readings are not a measurement of token savings.
+
+Invocation and behavioral verification are deferred to Phase 0.26E.
+
+### Known limitations
+
+- `review-feature` is read-only by instruction, not technically enforced.
+- `/evaluate-rag` can only report a blocker: no dataset or pipeline exists.
+- Context savings have not been measured.
+
+### Pending decisions and dependencies
+
+- Workflow execution and behavioral verification are deferred to Phase 0.26E or the relevant implementation phase.
