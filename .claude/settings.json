@@ -1,4 +1,24 @@
 {
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(*.env)",
+      "Read(!.env.example)",
+      "Read(!.env.*.example)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(git -* push)",
+      "Bash(git -* push *)",
+      "PowerShell(git push *)",
+      "PowerShell(git -* push)",
+      "PowerShell(git -* push *)"
+    ],
+    "defaultMode": "default",
+    "disableBypassPermissionsMode": "disable"
+  },
+  "disableClaudeAiConnectors": true,
   "hooks": {
     "PreToolUse": [
       {

@@ -152,6 +152,42 @@ Each sets `tools: Read, Grep, Glob`, `disallowedTools: mcp__*` and `model: inher
 - Not reading environment files is an instruction only. `Read` and search tools can open them, and the hooks block only writes.
 - They load `CLAUDE.md` and project rules, run in the session's permission mode, and project hooks apply ([docs](https://code.claude.com/docs/en/sub-agents)).
 
+## Claude Code settings, permissions and MCP
+
+### Precedence
+
+Highest first: managed, command line, `.claude/settings.local.json`, `.claude/settings.json`, `~/.claude/settings.json`. A higher scope overrides single values; permission lists from all scopes are combined. Rules are checked **deny, then ask, then allow**, so an allow never overrides a deny or ask.
+
+### Project configuration (`.claude/settings.json`)
+
+| Setting | Effect |
+|---|---|
+| `permissions.deny` | `Read` of `.env`, `.env.*`, `*.env`, except `.env.example` and `.env.*.example` |
+| `permissions.ask` | `git push`, also after global options such as `--no-pager`, `-C` or `-c`, in Bash and PowerShell |
+| `permissions.defaultMode` | New sessions start in `default` mode, subject to the overrides below |
+| `disableBypassPermissionsMode` | Bypass mode cannot be entered |
+| `disableClaudeAiConnectors` | claude.ai connectors are not loaded in this project |
+| `hooks` | The two guards above |
+
+There are no `allow` rules. The `!` exception patterns must stay **after** the deny patterns in the same list.
+
+### Permission mode
+
+Policy during preparation: **default** mode, set as `permissions.defaultMode` in project settings. It sets the starting mode only and does not lock it.
+
+- **Switch this session:** in the terminal CLI press `Shift+Tab` (from auto, one press gives default). In the desktop app use the mode selector under the prompt box.
+- **Desktop app:** a mode picked in the mode selector is remembered per folder and outranks the project `defaultMode`. Check the selector when you start a session.
+- **VS Code:** does not read `defaultMode` from project settings. A `--permission-mode` flag also overrides it.
+- **In auto mode:** deny and ask rules still apply ([docs](https://code.claude.com/docs/en/permission-modes)).
+
+### MCP
+
+Nothing is required for Kisan AI. The claude.ai connectors (Gmail, Calendar, Drive, Docs) are disabled here; accounts stay connected and global settings are unchanged. Servers supplied by the host app are not covered. An IDE server may be useful from Phase 1A.
+
+After disabling, a session may report these connectors as blocked by an organization policy. Comparing `claude mcp list` inside and outside the project showed the project setting is what removes them.
+
+**Comparing context use:** the last reading before this change was 7.1k tokens of MCP tools and 2k of MCP server instructions (all servers together). Start a new session in this folder, run `/context all` and compare those two rows. No saving has been measured yet.
+
 ## Git conventions (proposed)
 
 - One branch per phase: `phase/1a-nextjs-foundation`.

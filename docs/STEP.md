@@ -294,3 +294,95 @@ Separate context, delegation, skills versus subagents, least privilege, configur
 - 0.26D: permissions, settings and MCP configuration review.
 - 0.26E: delegation, tool restriction, MCP exclusion and behavior checks.
 - 0.27: final preparation review.
+
+## Phase 0.26D: Permissions, settings and MCP (2026-12-27)
+
+### What was done
+
+Added permission rules to `.claude/settings.json`, disabled bypass mode and claude.ai connectors for this project, and added `!.env.*.example` to `.gitignore`. Hooks and agents are unchanged.
+
+### Why it was done
+
+To block ordinary reads of environment files, require approval for pushes and remove unneeded tools with access to personal data.
+
+### How it works
+
+See [settings and permissions](DEVELOPMENT.md#claude-code-settings-permissions-and-mcp) and [access paths](SECURITY.md#environment-file-access).
+
+### Concepts learned
+
+Settings precedence, rule order, negation patterns, the difference between tool rules and shell access, control runs.
+
+### Implementation files
+
+- Modified: `.claude/settings.json`, `.gitignore`, `docs/STEP.md`, `docs/LEARNING.md`, `docs/DEVELOPMENT.md`, `docs/SECURITY.md`, `docs/ROADMAP.md`
+
+### Verification results
+
+**Isolated runtime:** headless sessions in temporary repositories with synthetic files, each rule test paired with a control. Pro subscription, no API key.
+
+| Check | Result |
+|---|---|
+| `Read` on 14 files | 8 env files blocked; 4 templates and 2 source files read |
+| `Grep`, `Glob` | Env files omitted |
+| `cat`, `Get-Content` | Env files blocked, templates read |
+| `grep -r`, `node` script | Read the denied files |
+| `Edit`, `Write` | Env files blocked, templates edited |
+| Deny plus allow | Blocked |
+| Ask plus allow, `git push` | Stopped in Bash and PowerShell, default and auto mode |
+| `git -C`, `git -c` in Bash | Stopped with or without the ask rules, so their effect is not isolated |
+| `git --no-pager push` | Bash: ran. PowerShell: stopped |
+| Bypass requested | Control entered bypass (no tools); with the rules, stayed default |
+| `claude mcp list` | Four connectors in the control; none with the setting |
+
+No push reached a remote: the repositories had none.
+
+**Static:** `git check-ignore` showed `.env` and `.env.*` ignored and the example templates trackable. `prod.env` and `sub/api.env` were **not** ignored.
+
+**Actual project:**
+
+| Check | Result |
+|---|---|
+| Headless startup mode | `default` |
+| Interactive `Read` of a nonexistent `.env` | Denied |
+| Interactive `git push` with no remote | Ran and failed in Git. Whether a prompt appeared and was approved is **not verified** |
+| Interactive connectors | Reported unavailable after the change |
+
+### Known limitations
+
+- Protection is partial; see [access paths](SECURITY.md#environment-file-access).
+- Live push approval is unverified.
+- Context savings are not measured.
+
+### Pending decisions and dependencies
+
+- 0.26E: subagent and skill behavior, including whether these rules hold inside subagents.
+
+### Corrections
+
+The results above describe the first configuration. Afterwards:
+
+- `.gitignore` also ignores `*.env`.
+- Project settings set `permissions.defaultMode` to `default`. A desktop session preference may override the initial mode.
+- The `git -C` and `git -c` ask rules were replaced by `git -* push` and `git -* push *`, which closes the `--no-pager` gap.
+
+**Isolated runtime**, temporary repositories with no remote:
+
+| Check | Result |
+|---|---|
+| Ask patterns used as deny rules (shows what matches) | Plain, `--no-pager`, `-C`, `-c`, `-P`, `git.exe` and env-prefixed pushes matched, in Bash and PowerShell (env prefix: Bash only) |
+| Project permission block | The same pushes stopped for approval |
+| Other Bash forms | Full path to Git, `command git push` and `git 'push'` stopped; `bash -c 'git push'` ran |
+| Non-push Git commands, both shells | Status, log, branch and stash list ran, with or without global options |
+| `git --no-pager log --grep push` | Prompted (false positive) |
+| Project `defaultMode: "plan"` fixture | Session started in plan mode, so the setting is read |
+
+No push was possible: the repositories had no remote.
+
+**Static:** `git check-ignore` showed env files ignored and example templates trackable, at root and nested paths. No tracked file became ignored. The env file deny rules did not change and were not re-tested.
+
+**Actual project:** headless startup showed `default` mode and no MCP servers. The new push rules and the starting mode were **not** verified in an interactive session.
+
+**Temporary folders** `permfix` and `pushfix` remain in the session scratchpad for manual cleanup.
+
+**Acceptance and pre-commit review:** the user accepted the phase and its corrections. The seven modified files were reviewed: no unintended changes, secret patterns, email addresses or personal paths found. Interactive push approval remains unverified, and indirect shell access remains unprotected.

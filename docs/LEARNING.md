@@ -58,3 +58,17 @@ Details: [Development](DEVELOPMENT.md#claude-code-hooks).
 | Verifying reports | Delegated findings are claims to check, not facts |
 
 Details: [Development](DEVELOPMENT.md#claude-code-subagents).
+
+## Permissions, settings and MCP (Phase 0.26D)
+
+| Concept | In short |
+|---|---|
+| Precedence and merging | Single values are overridden by higher scopes; permission lists combine |
+| Deny, ask, allow | Checked in that order; specificity does not change it |
+| Negation patterns | A later `!` pattern carves templates out of a deny |
+| Path rules and shell | File rules cover tools and some commands, not every program that reads a file |
+| Permission modes | Change what is auto-approved; deny and ask rules still apply |
+| Controlled testing | A control run shows that a block comes from the rule under test |
+| MCP scope and context | Each connected server adds tools, instructions and risk |
+
+Details: [Development](DEVELOPMENT.md#claude-code-settings-permissions-and-mcp).

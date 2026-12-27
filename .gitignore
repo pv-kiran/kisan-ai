@@ -11,7 +11,9 @@ next-env.d.ts
 # Environment files and secrets (examples are committed)
 .env
 .env.*
+*.env
 !.env.example
+!.env.*.example
 *.pem
 *.key
 

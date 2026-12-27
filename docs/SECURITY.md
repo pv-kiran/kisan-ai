@@ -48,7 +48,7 @@ Show that Kisan AI is not official, that eligibility results are indicative, and
 
 ## Development guardrails
 
-Two [hooks](DEVELOPMENT.md#claude-code-hooks) limit some mistakes by Claude Code on a developer machine. They are **not a security boundary** and do not protect the application.
+[Hooks](DEVELOPMENT.md#claude-code-hooks) and [permission rules](DEVELOPMENT.md#claude-code-settings-permissions-and-mcp) limit some mistakes by Claude Code on a developer machine. They are **not a security boundary** and do not protect the application.
 
 ### Protected files
 
@@ -72,10 +72,39 @@ When a block is justified, the developer decides and runs the command. Bypassing
 
 ### Known bypass paths
 
-- Shell commands can create, change or delete `.env` files. Nothing stops them being read.
+- Shell commands can create, change or delete `.env` files, and can read them by the unprotected paths below.
 - Commands inside scripts, `npm` scripts, `bash -c`, `powershell -Command`, `Invoke-Expression`, variables or aliases.
 - Other deletion routes: `find -delete`, language APIs such as `fs.rmSync`, a PowerShell pipeline into `Remove-Item` without `-Recurse`.
 - Command substitution inside double quotes, and unusual quoting or option forms.
 - Unlisted destructive commands, such as `supabase db reset`.
 - Other tools, including MCP tools, and anything run outside Claude Code (including `!` commands you type).
 - Claude can edit the hooks and `settings.json`; `disableAllHooks` turns them off. Review changes to them.
+
+### Environment file access
+
+Tested with synthetic files on Claude Code 2.1.358 (Windows).
+
+| Access path | Result |
+|---|---|
+| `Read`, root, nested and uppercase names | Blocked |
+| `Edit` and `Write` | Blocked |
+| `Grep`, `Glob` | Denied files omitted (documented as best effort) |
+| Bash `cat`, PowerShell `Get-Content` | Blocked |
+| Templates `.env.example`, `.env.*.example` | Readable and editable |
+| Bash `grep -r` over a directory | **Not protected** |
+| A script that opens the file | **Not protected** |
+| MCP servers, programs outside Claude Code | **Not protected** (documented; not tested) |
+| Other PowerShell readers such as `Select-String` | **Not established** |
+| Files outside the project directory | Not covered by these rules |
+| Subagents | Rules are documented to apply; not tested |
+
+### Push approval gaps
+
+- `bash -c 'git push'` is not matched. Other wrappers, scripts, `npm` scripts and Git aliases are likely to slip through too.
+- A read-only command after a global option that ends in `push`, such as `git --no-pager log --grep push`, also prompts.
+- The prompt has not been confirmed in an interactive project session.
+- Ask rules are a prompt, not a block. Force pushes are blocked by the hook.
+
+### Other gaps
+
+- Claude can edit `.claude/settings.json`; review changes to it.
