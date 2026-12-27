@@ -245,3 +245,52 @@ No destructive command was executed. Temporary files were removed.
 
 - Scope of 0.26C, 0.26D and 0.27. 0.26E covers skill behavior verification.
 - The tests have no `npm` script until Phase 1A.
+
+## Phase 0.26C: Read-only subagents (2026-12-27)
+
+### What was done
+
+Added `code-reviewer`, `security-reviewer` and `rag-evaluator`, and a delegation section to the `review-feature` skill.
+
+### Why it was done
+
+To allow focused reviews in a separate context, without write or shell tools.
+
+### How it works
+
+Each agent has a short system prompt, a three-tool allowlist and the shared report fields. Delegation happens only on request, and the main session checks the findings. See [Development](DEVELOPMENT.md#claude-code-subagents).
+
+### Concepts learned
+
+Separate context, delegation, skills versus subagents, least privilege, configured versus enforced.
+
+### Implementation files
+
+- Created: `code-reviewer.md`, `security-reviewer.md`, `rag-evaluator.md` in `.claude/agents/`
+- Modified: `.claude/skills/review-feature/SKILL.md`, `docs/STEP.md`, `docs/LEARNING.md`, `docs/DEVELOPMENT.md`, `docs/ROADMAP.md`
+
+### Verification results
+
+| Level | Check | Result |
+|---|---|---|
+| Static | Script: front matter fields and values, names, path references | Passed, 0 failures |
+| Static | `claude plugin validate .claude/agents --strict` | Passed |
+| Static | Internal links, skill checks, hook tests, contradiction review | 63 links resolve; skill checks passed; 135 hook tests passed; no conflicts found |
+| Runtime discovery | Startup data of one headless `claude -p` session (2.1.358, Haiku, Pro subscription, no API key) | All three agents listed; no tools used; no front matter warnings in the debug log |
+| Delegation | Invoking an agent | Not performed |
+| Behavior | Report quality and instruction following | Not verified |
+| Tool restriction | Allowlist and MCP exclusion | Not verified |
+
+**Acceptance and pre-commit review:** the user accepted the phase. The eight changed and new files were reviewed: no unintended changes, secret patterns, email addresses or personal paths found. The interactive session's agent list also showed each reviewer with `Read, Grep, Glob`; this shows the configured list was read, not that it is enforced.
+
+### Known limitations
+
+- Read-only operation and MCP exclusion are not guaranteed until verified at runtime.
+- Not reading environment files is instruction-based.
+- Reviewers see no diffs or test runs unless given them.
+
+### Pending decisions and dependencies
+
+- 0.26D: permissions, settings and MCP configuration review.
+- 0.26E: delegation, tool restriction, MCP exclusion and behavior checks.
+- 0.27: final preparation review.

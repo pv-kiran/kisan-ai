@@ -27,6 +27,14 @@ If no target is named above, take it from the conversation or the uncommitted ch
    - Documentation consistency
    - AI grounding, citations, privacy and provider cost limits
 
+## Delegation (only when the user explicitly asks)
+
+Otherwise review inline.
+
+- Pick the one reviewer that fits: `code-reviewer`, `security-reviewer` or `rag-evaluator`. Use more than one only if asked.
+- Reviewers cannot run commands. Give them the relevant requirements, the changed files, diff information and any existing test evidence, without secrets.
+- Check each returned finding against the files before presenting it. Say which were delegated and which you could not confirm.
+
 ## Report
 
 Order findings by severity: critical, high, medium, low. For each give:

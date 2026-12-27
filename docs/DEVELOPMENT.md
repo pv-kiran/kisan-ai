@@ -131,6 +131,27 @@ node --test "tests/hooks/*.test.mjs"
 
 The tests send synthetic events to the scripts; no command in them is run. `/hooks` lists what is registered. `claude --debug` logs hook runs ([docs](https://code.claude.com/docs/en/hooks)).
 
+## Claude Code subagents
+
+A subagent works in its own context with its own instructions and returns a report. These three only review.
+
+| Agent in `.claude/agents/` | Reviews |
+|---|---|
+| `code-reviewer` | Architecture, TypeScript, Next.js, React, validation, maintainability, performance, tests |
+| `security-reviewer` | Auth, RLS, secrets, prompt injection, untrusted documents, privacy, provider limits, hooks |
+| `rag-evaluator` | Ingestion to citations, abstention, multilingual quality, existing evidence |
+
+Each sets `tools: Read, Grep, Glob`, `disallowedTools: mcp__*` and `model: inherit`.
+
+**Use:** ask for one by name, for example "use the security-reviewer agent on the auth changes", or ask `/review-feature` to delegate. Delegation is by request and not all three at once. Each run uses additional plan usage.
+
+**Limits**
+
+- Reviewers cannot run commands, so the main session supplies requirements, changed files, diff information and test evidence.
+- The tool list is configuration that has **not been verified at runtime**. The same applies to MCP exclusion: the docs say background subagents keep MCP tools, and how `mcp__*` and the allowlist apply to them is unconfirmed.
+- Not reading environment files is an instruction only. `Read` and search tools can open them, and the hooks block only writes.
+- They load `CLAUDE.md` and project rules, run in the session's permission mode, and project hooks apply ([docs](https://code.claude.com/docs/en/sub-agents)).
+
 ## Git conventions (proposed)
 
 - One branch per phase: `phase/1a-nextjs-foundation`.

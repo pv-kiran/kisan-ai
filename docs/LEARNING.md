@@ -45,3 +45,16 @@ Details: [Development](DEVELOPMENT.md#claude-code-skills).
 | Limits | Only the events, tools and patterns you cover |
 
 Details: [Development](DEVELOPMENT.md#claude-code-hooks).
+
+## Claude Code subagents (Phase 0.26C)
+
+| Concept | In short |
+|---|---|
+| Separate context | The subagent does not see the conversation; it gets what it is handed |
+| Delegation | The description and your request decide which agent runs |
+| Skill versus subagent | A skill adds instructions to the session; a subagent does work elsewhere and reports back |
+| Least privilege | List only the tools the job needs |
+| Configured versus enforced | A setting counts as a guarantee only after it is observed to hold |
+| Verifying reports | Delegated findings are claims to check, not facts |
+
+Details: [Development](DEVELOPMENT.md#claude-code-subagents).
