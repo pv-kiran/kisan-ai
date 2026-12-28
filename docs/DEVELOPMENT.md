@@ -17,17 +17,35 @@ Checked from the Windows side on 2026-12-27:
 
 Reported by the user, not re-checked: Windows with WSL2, about 8 GB physical RAM.
 
-### Supabase CLI
+### Local Supabase
 
-- **Observed (by the user):** `npx supabase --version` returned `3.8.0`.
-- **Observed (2026-12-27):** no `supabase` command on the Windows PATH or in global npm packages. WSL was not checked.
-- **Unverified:** global installation, which package `npx` resolved, and compatibility.
+The CLI is a pinned dev dependency (`supabase` 3.8.0); run it with `npx supabase`. Docker Desktop must be running.
 
-Resolve in Phase 1B. Neither observation shows the reported version is wrong.
+| Command | Does |
+|---|---|
+| `npm run db:start` | Starts Postgres, API gateway, PostgREST and Auth on a network named `kisan-local` |
+| `npm run db:stop` | Stops them and keeps the data |
+| `npm run db:reset` | **Deletes local data**, then applies migrations and seed |
+| `npm run test:db` | Live database tests; fails at once if the database is unavailable |
+
+**Local configuration:** after starting, run `npx supabase status` and copy the API URL and the **publishable** key into `.env.local` (see `.env.example`). The same output includes secret keys: do not copy or share them.
+
+**Schema changes:** add a migration, reset, regenerate `src/lib/supabase/database.types.ts` with `npx supabase gen types typescript --local --schema public`, and run `npm run test:db`, which fails if the types are stale.
+
+The CLI suggests an experimental "new local stack". It has not been evaluated.
 
 ### Resource limits
 
-Running the local Supabase stack and LiteLLM together may be tight within Docker's memory. Measure in Phases 1B and 1C, disable unused services, and avoid local models.
+Measured on 2026-12-28 with the four services:
+
+| Measure | Value |
+|---|---|
+| Containers together | about 256 MiB |
+| Host free memory | 0.31–0.80 GB during startup, tests and resets |
+| Docker memory allocation | 3.66 GiB |
+| Images | about 2.4 GB |
+
+Containers had no restarts, but host headroom is very small: one check run stalled for over an hour, and one test run skipped all tests (rerun passed; cause not captured). Measure again when LiteLLM is added in Phase 1C.
 
 ## Application setup and commands
 
@@ -39,7 +57,8 @@ Running the local Supabase stack and LiteLLM together may be tight within Docker
 | `npm run build` then `npm start` | Production build and server |
 | `npm run lint` | ESLint; warnings fail |
 | `npm run typecheck` | Generates route types, then runs `tsc` |
-| `npm test` | Unit and component tests in `src/`, once |
+| `npm test` | Unit and component tests in `src/`, once; no database needed |
+| `npm run test:db` | Live local database tests in `tests/integration/` |
 | `npm run test:hooks` | Claude Code hook tests (Node test runner) |
 
 - **Version limits:** TypeScript stays below 6.1 and ESLint on 9 because of `eslint-config-next` 16.5.3 and its plugins; jsdom stays on 29 because later versions need Node 24.15. npm reports ESLint 9 as no longer supported, so revisit when the plugins accept 10.

@@ -1,3 +1,7 @@
+import Link from "next/link";
+
+import { Disclaimer } from "@/components/disclaimer";
+
 const features = [
   {
     name: "AI Assistant",
@@ -6,6 +10,7 @@ const features = [
   {
     name: "Scheme Explorer",
     description: "Browse Central and Kerala schemes with their source and revision date.",
+    preview: { href: "/schemes", label: "View sample schemes" },
   },
   {
     name: "Eligibility Checker",
@@ -37,20 +42,19 @@ export default function HomePage() {
               <h3 className="font-semibold">{feature.name}</h3>
               <p className="text-sm text-neutral-600 dark:text-neutral-400">{feature.description}</p>
               <p className="mt-auto text-sm font-medium text-amber-700 dark:text-amber-400">
-                Not available yet
+                {"preview" in feature ? "Preview with synthetic data" : "Not available yet"}
               </p>
+              {"preview" in feature && (
+                <Link href={feature.preview.href} className="text-sm underline underline-offset-4">
+                  {feature.preview.label}
+                </Link>
+              )}
             </li>
           ))}
         </ul>
       </section>
 
-      <footer className="border-t border-neutral-200 pt-6 text-sm text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
-        <p>
-          Kisan AI is not an official government service. It does not guarantee eligibility, approve
-          benefits or submit applications. Always confirm with the official source or the relevant
-          government office.
-        </p>
-      </footer>
+      <Disclaimer />
     </main>
   );
 }

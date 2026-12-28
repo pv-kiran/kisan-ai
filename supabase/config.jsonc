@@ -1,0 +1,37 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Local development only. Start with `npm run db:start`.
+  // WARNING: ports 54321 and 54322 listen on all network interfaces, not only this machine.
+  // See "Local database" in docs/SECURITY.md.
+  // Only Postgres, the API gateway, PostgREST and Auth run. Auth exists for RLS tests with a
+  // signed-in user; the app has no login yet.
+  "project_id": "kissan_ai",
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": ["public"],
+    "max_rows": 1000,
+    // New tables are not reachable through the API until a migration grants access.
+    "auto_expose_new_tables": false
+  },
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "major_version": 17,
+    "pooler": { "enabled": false },
+    "migrations": { "enabled": true },
+    "seed": { "enabled": true, "sql_paths": ["./seed.sql"] }
+  },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:3000",
+    "enable_signup": true,
+    "email": { "enabled": true, "enable_confirmations": false }
+  },
+  "realtime": { "enabled": false },
+  "studio": { "enabled": false },
+  "local_smtp": { "enabled": false },
+  "storage": { "enabled": false },
+  "edge_runtime": { "enabled": false },
+  "analytics": { "enabled": false }
+}

@@ -6,7 +6,7 @@ An independent multilingual AI assistant that helps Indian farmers discover, und
 
 ## Status
 
-**Foundation (Phase 1A).** A Next.js app with a single home page that previews the planned features. None of those features, and no database or AI service, is built yet.
+**Database foundation (Phase 1B).** A Next.js app with a home page and a sample scheme list read from a local Supabase database. The records are fictional. The planned features and all AI services are not built yet.
 
 ## Scope
 
@@ -37,6 +37,8 @@ Use the Node.js version in [.nvmrc](.nvmrc), then:
 
 ```sh
 npm ci
+npm run db:start   # needs Docker
+cp .env.example .env.local   # then fill it in, see Development
 npm run dev
 ```
 

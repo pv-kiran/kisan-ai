@@ -61,7 +61,7 @@ External URLs were not requested.
 - No application code, so lint, type checking and tests do not apply.
 - Data sources, model IDs, embedding dimensions, dependency versions and provider terms are unverified.
 - Mermaid diagrams have not been rendered.
-- Supabase CLI [status](DEVELOPMENT.md#supabase-cli) is unresolved.
+- Supabase CLI [status](DEVELOPMENT.md#local-supabase) is unresolved.
 - No license chosen (resolved in Phase 0.25).
 
 ## Phase 0.25: Project rules (2026-12-27)
@@ -550,3 +550,109 @@ The user accepted Phase 1A. It is complete, with these points open.
 While the session was idle, the production server was stopped because the machine was critically low on memory. The cause was not measured.
 
 Learning scores are under [Learning](LEARNING.md#assessment-results): 51/60 (85%) on the original assessments.
+
+## Phase 1B: Supabase foundation (2026-12-28)
+
+### What was done
+
+Added local Supabase, a `schemes` table with RLS and five fictional records, typed clients, environment validation, a repository, and a `/schemes` page linked from the home page.
+
+### Why it was done
+
+It establishes the database path and access rules that later features use.
+
+### How it works
+
+The page renders per request. A repository queries through a request-scoped client with the publishable key, so RLS applies, and returns success or error. Zod checks the configuration and the returned rows. Unit tests mock the network; `test:db` uses the running local stack, with anonymous access and a signed-up synthetic user.
+
+### Concepts learned
+
+See [Learning](LEARNING.md#supabase-foundation-phase-1b).
+
+### Implementation files
+
+- Added: `supabase/` (config, migration, seed), `src/lib/supabase/`, `src/config/env.ts`, `src/features/schemes/data/`, `src/app/schemes/`, `src/components/disclaimer.tsx`, `scripts/db-start.mjs`, `tests/integration/`, `vitest.integration.config.mts`, `.env.example`
+- Modified: home page and its test, `package.json`, lockfile, `README.md`, `CLAUDE.md` status, `docs/`
+- The home page test previously required no links; it now requires exactly one, to `/schemes`.
+
+### Verification results
+
+| Check | Result |
+|---|---|
+| `npm run test:db` | 24 passed |
+| Same, with the read policy loosened on purpose | 5 failed, as expected |
+| Two `db:reset` runs | Schema and seed values identical; `created_at` differs; 24 passed afterwards |
+| After tests | Grants and policy as designed; 5 rows; no test users |
+| `npm run lint`, `typecheck`, `build` | Passed; `/schemes` is dynamic |
+| `npm test` | 14 passed |
+| `npm run test:hooks` | 135 passed |
+| Running page, configured | 200; three published records only; notice and disclaimer |
+| Running page, database unreachable | Safe error message; the log had an empty code (fixed below) |
+| Running page, no configuration | Server logs the missing variable names; no values |
+| Built client files | No keys |
+
+### Problems and differences from the plan
+
+- CLI 3.8.0 uses `config.jsonc`, not `config.toml`.
+- The 2 GB startup requirement was removed by the user; the stack started with 0.79 GB free.
+- **Loopback binding failed:** see [Security](SECURITY.md#local-database-phase-1b).
+
+### Known limitations
+
+- The page layout and the error boundary were not checked in a browser. The Phase 1A phone-width check is still pending.
+- `.env.local` is not configured; the live page was checked with values passed in memory.
+- No `npm ci` from a fresh clone and no CI in this phase.
+- The browser client is not used yet.
+- No login, Proxy or session refresh; no admin writes. `service_role` kept `TRUNCATE`, `REFERENCES` and `TRIGGER` on `schemes` until the review fixes.
+
+### Pending decisions and dependencies
+
+- Review and commit of Phase 1B.
+- Phase 1C: memory with LiteLLM added.
+
+### Review fixes (2026-12-28)
+
+Two read-only reviewers examined the phase; the findings were then fixed. The table above records the results before these fixes.
+
+| Area | Change |
+|---|---|
+| Database | Migration edited in place (approved: unshared, synthetic data only). `service_role` and `PUBLIC` table privileges and all API-role `EXECUTE` on the trigger function revoked |
+| Query | Five-second total deadline with cancellation, no retries; logs reason, HTTP status and error code only |
+| Configuration | HTTP(S) URL and publishable key required; checks at build time; privileged keys rejected |
+| Tests | Column, function, schema and `PUBLIC` privileges; name order; exact policy; error screen; no order dependency |
+| Records | Loopback claims corrected; firewall mitigation and `supabase status` warning added; 1B.6 score corrected to 12/15 |
+
+| Check | Result |
+|---|---|
+| `npm run test:db`, shuffled order | 26 passed |
+| Same, with an extra column grant, function grant and policy | 8 failed, as expected |
+| `npm run db:reset` then `test:db` | First time all 26 **skipped** (cause not captured); rerun and a repeated reset-then-test passed |
+| `npm test` | 33 passed |
+| `npm run lint`, `typecheck`, `build`, `test:hooks` | Passed; 135 hook tests |
+| Build with a secret key or a bad URL | Failed as intended; value not printed |
+| Running page: working, database unreachable, no configuration | As expected; outage logged as `network` |
+
+**Still open:** network exposure (untested from another device), browser check of the layout and error screen, and the Phase 1A phone-width check. The 1B.5 assessment review remains deferred.
+
+## Phase 1B closure
+
+The user approved the implementation and review fixes. Phase 1B implementation is complete.
+
+**Last safeguard:** `test:db` already exited with code 1 when the database was down, but reported every test as "skipped". A preflight (`tests/integration/global-setup.ts`) now stops the run first with a clear message.
+
+| Final check | Result |
+|---|---|
+| `npm run test:db`, stack stopped | Exit 1, "no tests", clear message |
+| `npm run test:db`, stack running | 26 passed |
+| `npm test` (no database needed) | 33 passed |
+| `npm run test:hooks` | 135 passed |
+| `npm run lint`, `typecheck`, `build` | Passed |
+
+| Item | State |
+|---|---|
+| Ports 54321 and 54322 exposed on all interfaces | **Open.** [Details and mitigation](SECURITY.md#local-database-phase-1b) |
+| Browser check of pages, error screen and phone width | **Deferred, not passed** |
+| Fresh-clone installation | **Deferred** |
+| Phase 1B.5 assessment review | **Deferred** |
+
+Scores: 1B.6 12/15; cumulative original score 76/95 ([Learning](LEARNING.md#supabase-foundation-phase-1b)).

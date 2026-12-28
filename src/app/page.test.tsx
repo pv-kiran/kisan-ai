@@ -11,7 +11,7 @@ describe("home page", () => {
     expect(screen.getByText(/multilingual assistant/i)).toBeInTheDocument();
   });
 
-  it("previews each feature as not yet available", () => {
+  it("previews each feature with its availability", () => {
     render(<HomePage />);
 
     const cards = screen.getAllByRole("listitem");
@@ -20,16 +20,19 @@ describe("home page", () => {
       "Scheme Explorer",
       "Eligibility Checker",
     ]);
-    for (const card of cards) {
-      expect(within(card).getByText("Not available yet")).toBeInTheDocument();
-    }
+    const statuses = ["Not available yet", "Preview with synthetic data", "Not available yet"];
+    cards.forEach((card, index) => {
+      expect(within(card).getByText(statuses[index] ?? "")).toBeInTheDocument();
+    });
   });
 
-  it("offers no control for a feature that does not exist", () => {
+  it("links only to the one preview that exists", () => {
     render(<HomePage />);
 
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+      "/schemes",
+    ]);
   });
 
   it("states that it is not an official government service", () => {

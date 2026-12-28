@@ -111,3 +111,16 @@ Phase 1A has learning milestones 1A.1–1A.7; 1A.6 was the implementation.
 | 1A.7 | 9/10 |
 
 Original assessments: **51/60 (85%)**. The reassessment is not included in that total. Scores are as reported by the learner.
+
+## Supabase foundation (Phase 1B)
+
+1B.7 was the implementation. The 1B.5 assessment review is **deferred**. 1B.6 was passed with 12/15. Cumulative original assessment score: **76/95 (80%)**, as reported by the learner; Phase 1A accounts for 51/60.
+
+| Concept | In short |
+|---|---|
+| Privileges and RLS | One limits which commands run, the other which rows they see; test each alone |
+| A test that can fail | Loosening the policy on purpose made 5 tests fail |
+| Publishable key | Safe for the browser only because RLS and grants do the protecting |
+| Request-scoped client | A new server client per request, never shared between users |
+| Migrations and seed | A reset rebuilds the same schema and data; timestamps differ |
+| Configured is not applied | The loopback option was accepted and then ignored; check the actual ports |

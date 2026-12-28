@@ -7,7 +7,7 @@ Phases are finalized; exit criteria are proposed. Each phase follows the [workfl
 | 0 | Project preparation and documentation (0.24: documentation; 0.25: project rules; 0.26A: Claude Code skills; 0.26B: hooks; 0.26C: read-only subagents; 0.26D: permissions, settings and MCP review; 0.26E: integrated workflow and behavior verification; 0.27: final preparation review) | Documents reviewed and accepted | Complete |
 | 1 | **Application foundation** (1A–1E) | All sub-phases meet their criteria | In progress |
 | 1A | Next.js foundation (learning milestones 1A.1–1A.7) | App runs; lint, type check and a test pass | Complete; visual responsive check [pending](STEP.md#phase-1a-closure) |
-| 1B | Local Supabase | CLI resolved; local stack runs within memory limits; migration applies | Not started |
+| 1B | Local Supabase | CLI resolved; local stack runs within memory limits; migration applies | Complete; [open and deferred items](STEP.md#phase-1b-closure) |
 | 1C | LiteLLM Proxy | Pinned image runs; keys come from environment | Not started |
 | 1D | Gemini and Groq | Verified model IDs; streamed test response; provider terms reviewed | Not started |
 | 1E | Routing, fallbacks; provider rate limits (RPM/TPM), bounded retries, timeouts | Failure and limit tests pass; no paid route reachable | Not started |

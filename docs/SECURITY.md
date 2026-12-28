@@ -1,6 +1,6 @@
 # Security and Privacy
 
-These are requirements and planned controls for the application; none is implemented yet. The only controls in place are the [development guardrails](#development-guardrails).
+These are requirements and planned controls. Implemented so far: the [development guardrails](#development-guardrails) and, for the [local database](#local-database-phase-1b), RLS, explicit privileges and checks on public configuration. Everything else is still planned.
 
 ## Threats and planned controls
 
@@ -9,9 +9,9 @@ These are requirements and planned controls for the application; none is impleme
 | Prompt injection via questions or documents | Treat both as untrusted; delimit context; give the model no privileged tools; test with adversarial cases | 2+ |
 | Fabricated facts or citations | Abstention; citations resolved from retrieved chunk IDs and verified metadata; correctness evaluated | 2 |
 | Poisoned or outdated documents | Verified sources only, provenance, revision tracking, admin review | 2, 5 |
-| Unauthorized data access | Supabase RLS on every exposed table, enabled when the table is created; explicit policies and policy tests | From first table |
-| Secret leakage | Server-only keys; the Supabase service role key never reaches the browser; `.env*` ignored | 1 |
-| Exposed LiteLLM proxy | Require a key, bind to localhost in development, pin the image version | 1C |
+| Unauthorized data access | Supabase RLS on every exposed table, enabled when the table is created; explicit policies and policy tests | In place for `schemes` (1B) |
+| Secret leakage | Server-only keys; the Supabase service role key never reaches the browser; `.env*` ignored | 1; public values checked since 1B |
+| Exposed LiteLLM proxy | Require a key, bind to localhost in development (verify the real ports: see [1B](#local-database-phase-1b)), pin the image version | 1C |
 | Provider quota exhaustion | RPM/TPM limits, timeouts, bounded retries | 1E |
 | Public chat abuse | Application-level server-side rate limits and input size limits | 2 |
 | Unprotected admin access | Authentication and authorization built before any admin feature | 4, 5 |
@@ -108,3 +108,34 @@ Tested with synthetic files on Claude Code 2.1.358 (Windows).
 ### Other gaps
 
 - Claude can edit `.claude/settings.json`; review changes to it.
+
+## Local database (Phase 1B)
+
+- **Access:** `anon` and `authenticated` have `SELECT` only on `public.schemes`, and one RLS policy shows published rows. `service_role` and `PUBLIC` have no privileges on the table, and no API role may execute the trigger function. New tables get no automatic API grants (`auto_expose_new_tables: false`), so each migration must grant what it needs.
+- **Keys:** the app uses only the publishable key. It has no secret or service-role key.
+- **`supabase status`:** it prints secret keys and the database password. Do not share, record or paste its output.
+- **Sign-up:** local Auth accepts sign-ups without email confirmation, for tests only. Revisit before any hosted project.
+- **Network exposure (open):** ports 54321 (API) and 54322 (database) listen on **all interfaces**, with default local credentials. The loopback option on the Docker network was ignored, and no bind-address setting was found for CLI 3.8.0 ([request](https://github.com/supabase/cli/issues/7974)). On 2026-12-28 Windows Firewall had inbound block rules for the Docker backend on Public networks. **Isolation has not been tested from another device.**
+  - Stop the stack when not in use (`npm run db:stop`).
+  - Do not allow Docker through the firewall if Windows asks.
+  - Never put real data in this database.
+
+### Optional firewall rule
+
+Run it yourself in an administrator PowerShell. It has not been applied or tested here.
+
+```powershell
+New-NetFirewallRule -DisplayName "Kisan AI local Supabase - block inbound" -Direction Inbound -Action Block -Protocol TCP -LocalPort 54320,54321,54322 -Profile Any
+```
+
+A block rule takes precedence over an allow rule. Limits: the ports keep listening; traffic from WSL distributions may not be filtered; it protects only while the firewall is on; it follows port numbers, so update it if they change. To test, with the stack running, open `http://<computer-IP>:54321` from another device on the same network: any response means reachable, a timeout suggests blocked.
+
+### Public configuration checks
+
+`next.config.ts` rejects, at dev, build and start, supplied values that are not an HTTP(S) URL or an `sb_publishable_` key, and secret or service-role keys under any `NEXT_PUBLIC_` name. Missing values are allowed, so building needs no database. Limits:
+
+- They recognise only `sb_secret_` keys and JWTs naming `service_role`. Other secrets placed in a public variable are not detected.
+- They cannot tell whether a well-formed key or URL is the right one.
+- Legacy `anon` JWT keys are rejected for the Supabase key variable.
+- Plain HTTP is accepted for any host; require HTTPS before hosting.
+- Anything already built keeps the values it was built with.
