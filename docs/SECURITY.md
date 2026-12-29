@@ -29,8 +29,8 @@ These are requirements and planned controls. Implemented so far: the [developmen
 
 | Provider | Terms checked | Result |
 |---|---|---|
-| Gemini | No | — |
-| Groq | No | — |
+| Gemini | No (read 2026-12-29, not accepted by the user) | [terms](https://aistudio.google.com/docs/terms): free-tier input is used to improve Google products and may be read by humans; 18+; not for consumer use |
+| Groq | No (read 2026-12-29, not accepted by the user) | [data](https://console.groq.com/docs/your-data), [agreement](https://console.groq.com/docs/legal/services-agreement): no training without permission; logs up to 30 days; zero data retention available; 18+; not for consumer use |
 
 Applicable Indian data protection obligations, including the Digital Personal Data Protection Act, 2023, also need review before real users are onboarded.
 
@@ -148,3 +148,21 @@ A block rule takes precedence over an allow rule. Limits: the ports keep listeni
 - **Outbound:** no provider keys and no models. It started and served requests on a network without internet access. On the normal network, outbound traffic is not blocked.
 - **Master key (limitation):** without a database there is one key with full administrator rights, and the app uses it. It is server-only and rejected from `NEXT_PUBLIC_` variables.
 - **Before production (required):** revisit gateway authorization. Use restricted keys (needs a database) or keep the gateway on a private network that only the app server can reach, and rotate the key.
+
+## Providers and generation (Phases 1D and 1E)
+
+- **Keys:** `GEMINI_API_KEY` and `GROQ_API_KEY` exist only in the gateway's environment. Next.js holds the gateway key.
+- **Allowlist:** two aliases, one free-tier model each. An unknown model is rejected before it leaves the gateway.
+- **Cost:** billing must be off on both accounts. The app cannot detect whether it is.
+- **Quotas:** generation is refused until each model's limits are configured. Counters are in memory: a restart clears them, each app instance counts alone, and anyone holding the master key can call the gateway directly. The gateway backstop covers requests per minute, and tokens per minute for Groq only.
+- **Errors:** callers get categories, never provider text. Model reasoning is discarded.
+
+**Blockers before any real user or public endpoint:**
+
+1. Both providers' terms say the services are not for consumer use. Confirm whether a public farmer-facing app is allowed, or choose another route.
+2. Gemini free-tier data use makes it unsuitable for personal data.
+3. Per-user and guest rate limits, and distributed quota counting.
+4. Redaction of Aadhaar numbers and banking details before anything is sent.
+5. Gateway master-key authorization and the admin page.
+6. Supabase ports 54321 and 54322 answer on the Wi-Fi address (rechecked 2026-12-29). No project setting fixes this: run `npm run db:stop` when not in use and only on trusted networks. A firewall rule would need approval.
+7. Unreviewed LiteLLM security advisories.

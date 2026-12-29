@@ -2,6 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
+import { parseQuota } from "@/lib/ai/llm/quota";
+
 const gatewayEnvSchema = z.object({
   LITELLM_BASE_URL: z.url({ protocol: /^https?$/ }).refine((value) => {
     const url = URL.parse(value);
@@ -21,4 +23,9 @@ export function getGatewayEnv() {
   return parsed.success
     ? { baseUrl: parsed.data.LITELLM_BASE_URL, apiKey: parsed.data.LITELLM_API_KEY }
     : null;
+}
+
+// Confirmed account quotas. Null when missing or malformed, which blocks generation.
+export function getQuota(name: "LLM_CHAT_QUOTA" | "LLM_BACKUP_QUOTA") {
+  return parseQuota(process.env[name]);
 }

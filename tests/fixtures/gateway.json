@@ -1,0 +1,59 @@
+{
+  "_source": "Captured from LiteLLM 1.108.35 with fake providers, by scripts/gateway-check.mjs. All text is synthetic.",
+  "gemini_ok": {
+    "status": 200,
+    "body": "{\"id\":\"chatcmpl-984d3d8b-4b80-4662-bb2c-5ef5caf17f9e\",\"created\":1798528695,\"model\":\"kisan-chat\",\"object\":\"chat.completion\",\"choices\":[{\"finish_reason\":\"stop\",\"index\":0,\"message\":{\"content\":\"നമസ്കാരം किसान hello\",\"role\":\"assistant\",\"images\":[],\"thinking_blocks\":[]},\"provider_specific_fields\":{\"native_finish_reason\":\"STOP\"}}],\"usage\":{\"completion_tokens\":12,\"prompt_tokens\":12,\"total_tokens\":24,\"completion_tokens_details\":{\"reasoning_tokens\":7,\"text_tokens\":5},\"prompt_tokens_details\":{}},\"vertex_ai_grounding_metadata\":[],\"vertex_ai_url_context_metadata\":[],\"vertex_ai_safety_results\":[],\"vertex_ai_citation_metadata\":[]}"
+  },
+  "gemini_ok_stream": {
+    "status": 200,
+    "body": "data: {\"id\":\"chatcmpl-f5f099e4-480d-4aa4-8bbe-c69c85528085\",\"created\":1798528695,\"model\":\"kisan-chat\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"HIDDEN REASONING\",\"content\":\"നമസ്കാരം \",\"role\":\"assistant\"},\"finish_reason\":null}],\"vertex_ai_grounding_metadata\":[],\"vertex_ai_url_context_metadata\":[],\"vertex_ai_safety_ratings\":[],\"vertex_ai_safety_results\":[],\"vertex_ai_citation_metadata\":[]}\n\ndata: {\"id\":\"chatcmpl-854c3df5-b706-4458-a5b1-c4b9352cfaf2\",\"created\":1798528695,\"model\":\"kisan-chat\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"HIDDEN REASONING\",\"content\":\"किसान \"},\"finish_reason\":null}],\"vertex_ai_grounding_metadata\":[],\"vertex_ai_url_context_metadata\":[],\"vertex_ai_safety_ratings\":[],\"vertex_ai_safety_results\":[],\"vertex_ai_citation_metadata\":[]}\n\ndata: {\"id\":\"chatcmpl-dc731de9-183b-4547-9c9a-f140ef4a0202\",\"created\":1798528695,\"model\":\"kisan-chat\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"HIDDEN REASONING\",\"content\":\"hello\"},\"finish_reason\":null}],\"vertex_ai_grounding_metadata\":[],\"vertex_ai_url_context_metadata\":[],\"vertex_ai_safety_ratings\":[],\"vertex_ai_safety_results\":[],\"vertex_ai_citation_metadata\":[]}\n\ndata: {\"id\":\"chatcmpl-410fdf77-4e7f-4d0e-ab5f-0c5f333d93dd\",\"created\":1798528695,\"model\":\"kisan-chat\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"finish_reason\":\"stop\",\"index\":0,\"delta\":{}}]}\n\ndata: {\"id\":\"chatcmpl-410fdf77-4e7f-4d0e-ab5f-0c5f333d93dd\",\"created\":1798528695,\"model\":\"kisan-chat\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}],\"usage\":{\"completion_tokens\":12,\"prompt_tokens\":12,\"total_tokens\":24,\"completion_tokens_details\":{\"reasoning_tokens\":7,\"text_tokens\":5},\"prompt_tokens_details\":{},\"cost\":0.000054000000000000005}}\n\ndata: [DONE]\n\n"
+  },
+  "gemini_drop_stream": {
+    "status": 200,
+    "body": "data: {\"id\":\"chatcmpl-7936e60b-1c4b-4ec5-be27-fca5cfdcc396\",\"created\":1798528696,\"model\":\"kisan-chat\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"HIDDEN REASONING\",\"content\":\"നമസ്കാരം \",\"role\":\"assistant\"},\"finish_reason\":null}],\"vertex_ai_grounding_metadata\":[],\"vertex_ai_url_context_metadata\":[],\"vertex_ai_safety_ratings\":[],\"vertex_ai_safety_results\":[],\"vertex_ai_citation_metadata\":[]}\n\ndata: {\"error\": {\"message\": \"litellm.APIConnectionError: Vertex_ai_betaException - Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>\", \"type\": \"internal_server_error\", \"param\": null, \"code\": \"500\"}}\n\n"
+  },
+  "gemini_429-daily": {
+    "status": 429,
+    "body": "{\"error\":{\"message\":\"litellm.RateLimitError: litellm.RateLimitError: GeminiException - {\\\"error\\\": {\\\"code\\\": 429, \\\"message\\\": \\\"Quota exceeded per day\\\", \\\"status\\\": \\\"X\\\", \\\"type\\\": \\\"x\\\"}}\",\"type\":\"throttling_error\",\"param\":null,\"code\":\"429\",\"provider_specific_fields\":{\"status\":\"X\"}}}"
+  },
+  "gemini_500": {
+    "status": 500,
+    "body": "{\"error\":{\"message\":\"litellm.InternalServerError: GeminiException InternalServerError - {\\\"error\\\": {\\\"code\\\": 500, \\\"message\\\": \\\"stub failure\\\", \\\"status\\\": \\\"X\\\", \\\"type\\\": \\\"x\\\"}}\",\"type\":\"internal_server_error\",\"param\":null,\"code\":\"500\",\"provider_specific_fields\":{\"status\":\"X\"}}}"
+  },
+  "gemini_401": {
+    "status": 401,
+    "body": "{\"error\":{\"message\":\"litellm.AuthenticationError: GeminiException - {\\\"error\\\": {\\\"code\\\": 401, \\\"message\\\": \\\"stub failure\\\", \\\"status\\\": \\\"X\\\", \\\"type\\\": \\\"x\\\"}}\",\"type\":\"authentication_error\",\"param\":null,\"code\":\"401\",\"provider_specific_fields\":{\"status\":\"X\"}}}"
+  },
+  "groq_ok": {
+    "status": 200,
+    "body": "{\"id\":\"x\",\"created\":1,\"model\":\"kisan-chat-backup\",\"object\":\"chat.completion\",\"choices\":[{\"finish_reason\":\"stop\",\"index\":0,\"message\":{\"content\":\"നമസ്കാരം किसान hello\",\"role\":\"assistant\",\"reasoning\":\"HIDDEN REASONING\"}}],\"usage\":{\"completion_tokens\":12,\"prompt_tokens\":12,\"total_tokens\":24},\"service_tier\":\"auto\"}"
+  },
+  "groq_ok_stream": {
+    "status": 200,
+    "body": "data: {\"id\":\"x\",\"created\":1798528696,\"model\":\"kisan-chat-backup\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"HIDDEN REASONING\",\"content\":\"നമസ്കാരം \",\"role\":\"assistant\"},\"finish_reason\":null}],\"service_tier\":\"on_demand\"}\n\ndata: {\"id\":\"x\",\"created\":1798528696,\"model\":\"kisan-chat-backup\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"किसान \"},\"finish_reason\":null}],\"service_tier\":\"on_demand\"}\n\ndata: {\"id\":\"x\",\"created\":1798528696,\"model\":\"kisan-chat-backup\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"hello\"},\"finish_reason\":null}],\"service_tier\":\"on_demand\"}\n\ndata: {\"id\":\"x\",\"created\":1798528696,\"model\":\"kisan-chat-backup\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"finish_reason\":\"stop\",\"index\":0,\"delta\":{}}],\"service_tier\":\"on_demand\"}\n\ndata: {\"id\":\"x\",\"created\":1798528696,\"model\":\"kisan-chat-backup\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":null}],\"usage\":{\"completion_tokens\":12,\"prompt_tokens\":12,\"total_tokens\":24,\"completion_tokens_details\":{\"reasoning_tokens\":5,\"text_tokens\":7},\"cost\":9e-6},\"service_tier\":\"on_demand\"}\n\ndata: [DONE]\n\n"
+  },
+  "groq_drop_stream": {
+    "status": 200,
+    "body": "data: {\"id\":\"x\",\"created\":1798528697,\"model\":\"kisan-chat-backup\",\"object\":\"chat.completion.chunk\",\"choices\":[{\"index\":0,\"delta\":{\"reasoning_content\":\"HIDDEN REASONING\",\"content\":\"നമസ്കാരം \",\"role\":\"assistant\"},\"finish_reason\":null}],\"service_tier\":\"on_demand\"}\n\ndata: {\"error\": {\"message\": \"litellm.APIConnectionError: APIConnectionError: GroqException - Response payload is not completed: <TransferEncodingError: 400, message='Not enough data to satisfy transfer length header.'>\", \"type\": \"internal_server_error\", \"param\": null, \"code\": \"500\"}}\n\n"
+  },
+  "groq_429-daily": {
+    "status": 429,
+    "body": "{\"error\":{\"message\":\"litellm.RateLimitError: RateLimitError: GroqException - Quota exceeded per day\",\"type\":\"throttling_error\",\"param\":null,\"code\":\"429\",\"provider_specific_fields\":{\"status\":\"X\"}}}"
+  },
+  "groq_500": {
+    "status": 500,
+    "body": "{\"error\":{\"message\":\"litellm.InternalServerError: InternalServerError: GroqException - stub failure\",\"type\":\"internal_server_error\",\"param\":null,\"code\":\"500\",\"provider_specific_fields\":{\"status\":\"X\"}}}"
+  },
+  "groq_401": {
+    "status": 401,
+    "body": "{\"error\":{\"message\":\"litellm.AuthenticationError: AuthenticationError: GroqException - stub failure\",\"type\":\"authentication_error\",\"param\":null,\"code\":\"401\",\"provider_specific_fields\":{\"status\":\"X\"}}}"
+  },
+  "gemini_high-demand": {
+    "status": 503,
+    "body": "{\"error\":{\"message\":\"litellm.ServiceUnavailableError: GeminiException - {\\\"error\\\": {\\\"code\\\": 503, \\\"message\\\": \\\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\\\", \\\"status\\\": \\\"UNAVAILABLE\\\"}}\",\"type\":\"internal_server_error\",\"param\":null,\"code\":\"503\",\"provider_specific_fields\":{\"status\":\"UNAVAILABLE\"}}}"
+  },
+  "gemini_high-demand_stream": {
+    "status": 503,
+    "body": "{\"error\":{\"message\":\"b'{\\\"error\\\": {\\\"code\\\": 503, \\\"message\\\": \\\"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.\\\", \\\"status\\\": \\\"UNAVAILABLE\\\"}}'\",\"type\":\"internal_server_error\",\"param\":null,\"code\":\"503\"}}"
+  }
+}

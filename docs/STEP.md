@@ -726,3 +726,100 @@ The production build and hook tests were not rerun: the changes touch tests only
 - Only five security advisories were checked against 1.108.35; the others are unreviewed.
 - No model call has been made: inference is untested.
 - Memory with Supabase and LiteLLM running together is unmeasured.
+
+## Phases 1D and 1E: providers and reliability (2026-12-29)
+
+### What was done
+
+Two gateway models (`gemini-3.8-flash`, Groq `openai/gpt-oss-120b`) and a server-only client with completion, streaming, retry, fallback, quotas and concurrency limits. No new dependencies.
+
+### Why it was done
+
+Phase 2 RAG needs a generation path that fails clearly and cannot spend money.
+
+### How it works
+
+See [Generation](ARCHITECTURE.md#generation) and [provider security](SECURITY.md#providers-and-generation-phases-1d-and-1e).
+
+### Implementation files
+
+- Added: `src/lib/ai/llm/{settings,request,quota,sse,errors,attempt,generate}.ts` and tests, `tests/fixtures/gateway.json`, `tests/gateway/`, `scripts/gateway-check.mjs`, `tests/live/`, `vitest.live.config.mts`
+- Changed: gateway config, Compose file and env templates; `server-env.ts`; `gateway.ts`; `test:ai`; `ai:start` wait time
+
+### Verified about the providers and gateway
+
+- Model IDs from Google and Groq documentation, read 2026-12-29; both are in the pinned image's catalog. No shutdown notice was found.
+- Gemini publishes no free-tier limits. Groq's page showed 10 RPM, 100 RPD, 8K TPM, 200K TPD with unclear plan labelling. **Both need confirming in the account.**
+- One upstream request per gateway request, including for errors.
+- The gateway usually drops the provider's `Retry-After`, so most 429s go straight to the backup.
+
+### Verification results
+
+See [final checks](#phases-1d-and-1e-final-checks).
+
+### Known limitations
+
+- **Gemini has not completed a real request** (see live results). Quality and the token estimate are unreviewed.
+- If a provider ends a stream early but cleanly, the gateway reports a normal `stop`. It cannot be detected.
+- Groq non-streaming fails in this LiteLLM version if a reply lacks `service_tier`. Real replies are expected to include it; the live test must confirm.
+- `test:ai` failed once with all services running (no answer within 5 s, 0.06 GB free) and passed on repeat.
+- A caller that stops reading a stream must close it (leaving a `for await` loop does).
+
+### Pending decisions and dependencies
+
+- Quotas, billing off, data terms and the 12-request budget, then the live test.
+- The "not for consumer use" wording, before Phase 2 is exposed to anyone.
+
+## Phases 1D and 1E: final checks
+
+| Check | Result |
+|---|---|
+| `lint`, `typecheck`, `build` | Passed |
+| `npm test` / `test:hooks` | 118 passed / 135 passed |
+| `test:db` (all three services running) | 26 passed |
+| `test:ai` | 7 passed; one earlier run failed under memory pressure (see limitations) |
+| `test:gateway` (no internet) | One upstream call per request; unapproved model and over-limit request made none; key not in logs |
+| Client → real gateway → fake providers | 8 of 8; exactly 8 upstream requests; no reasoning text |
+| `test:ai:live` without confirmation | Refuses; no tests run |
+| `test:ai:live` against real providers | **Not run** (awaiting approval) |
+| Listeners | 3000 and 4000 on `127.0.0.1` only; 54321 and 54322 on all interfaces |
+
+## Phases 1D and 1E: live results
+
+One run by the user on 2026-12-29: eight cases, one request each, retry and fallback off.
+
+| Model | Result |
+|---|---|
+| Groq `openai/gpt-oss-120b` | 4 of 4 passed: English, English stream, Malayalam stream, Hindi |
+| Gemini `gemini-3.8-flash`, English and English stream | Google answered HTTP 503 `UNAVAILABLE`, "experiencing high demand": a provider availability failure |
+| Gemini, Malayalam stream and Hindi | Timed out at our deadlines. No Google response was logged, so **the cause is not confirmed** |
+
+**Timing** (gateway log, whole seconds): the two 503s came back about 1 s apart; the four Groq replies completed within about 2 s of each other. The 35 s between them matches the 15 s first-text and 20 s attempt deadlines. Per-request latency and token counts from the test output were not recorded here.
+
+**Requests used:** 8 of 12 (4 per provider, counting both timeouts). The gateway log shows six answered requests and no retries. No log line held a key.
+
+**Afterwards, offline:** the same 503 through the real gateway reaches the app as status 503 with one upstream call. The default route retries the primary once, then answers from Groq, for completion and streaming. Attempts now record status and duration. 121 unit tests, 135 hook tests, lint, type check, build and `test:gateway` passed; `test:db` and `test:ai` were not rerun.
+
+**Open:** while Gemini is overloaded, each request spends two Gemini attempts (503) or waits 15–20 s (timeout) before Groq answers. Timeouts do not pause the primary. Decide in Phase 2 whether to add that pause or change the order.
+
+## Phases 1D and 1E: closure
+
+Approved by the user on 2026-12-29. **1D is closed with an exception: Gemini is not verified live.** 1E is closed. Phase 2 has not started.
+
+- **Gemini:** two confirmed HTTP 503 failures and two timeouts whose cause is not confirmed.
+- **Groq:** all four live tests passed.
+- **Retry and fallback:** verified offline only; both were off in the live test.
+- **Live budget:** 4 of 12 requests remain (2 per provider). No retest has been reported.
+
+| Check | When |
+|---|---|
+| `lint`, `typecheck`, `npm test` (121), `test:hooks` (135), `build` | Run at closure |
+| `test:gateway`, secret scan of its logs and replies | Earlier the same day, after the last code change |
+| `test:db` (26), `test:ai` (7), all-services measurement | Earlier the same day, before attempt diagnostics were added |
+| Live provider test (user) | Earlier the same day |
+
+**Carried into Phase 2**
+
+- Choose the temporary primary model. The recorded Gemini limits are 5 requests a minute and 20 a day; the app uses 80%, and a 503 costs two of them.
+- The gateway backstop for `kisan-chat` (10 a minute) is looser than that limit; the app's own limit applies first.
+- All blockers in [provider security](SECURITY.md#providers-and-generation-phases-1d-and-1e) still apply.

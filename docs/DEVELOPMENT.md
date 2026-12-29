@@ -278,3 +278,17 @@ Automated tests mock AI providers. Live evaluations run separately and deliberat
 ## Secrets
 
 Keep secrets in untracked `.env*` files. Commit only `.env.example` with placeholder values.
+
+## Generation and live tests
+
+| Command | Does |
+|---|---|
+| `npm run test:gateway` | Real gateway against fake providers, no internet, throwaway key |
+| `npm run test:ai` | Running gateway: health, authentication, the two aliases |
+| `npm run test:ai:live` | **Real provider requests** (8: four per model). Needs `LLM_LIVE_CONFIRM=yes` and both quotas |
+
+To run one case only (one request): `npx vitest run --config vitest.live.config.mts -t 'kisan-chat\W+English .stream: false'`, with `LLM_LIVE_CONFIRM=yes`.
+
+Quotas go in `.env.local` as `LLM_CHAT_QUOTA` and `LLM_BACKUP_QUOTA`, format `rpm=,tpm=,rpd=,tpd=` with `none` where no limit exists. Use the figures from your AI Studio and Groq console, and lower the gateway's `rpm` / `tpm` in `config.yaml` if yours are smaller.
+
+**All three services (2026-12-29):** database start 14–15 s; gateway 29–186 s; containers about 800 MiB in total; no restarts or OOM kills; host free memory 0.06–0.75 GB and commit headroom down to 0.54 GB. Treat this machine as at its limit: close other applications, and expect slow gateway starts.

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { listConfiguredModels, listModels } from "@/lib/ai/llm/gateway";
+import { MODELS } from "@/lib/ai/llm/settings";
 
 import { getTarget } from "./target";
 
@@ -38,9 +39,11 @@ describe("gateway authentication", () => {
 });
 
 describe("model discovery", () => {
-  it("accepts the key and lists an empty registry through the server client", async () => {
+  it("lists exactly the approved aliases through the server client", async () => {
     expect((await get("/v1/models", apiKey)).status).toBe(200);
-    await expect(listConfiguredModels()).resolves.toEqual({ ok: true, data: [] });
+    const result = await listConfiguredModels();
+
+    expect(result.ok && result.data.toSorted()).toEqual(Object.keys(MODELS).toSorted());
   });
 });
 

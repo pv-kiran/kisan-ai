@@ -19,7 +19,9 @@
     "ai:stop": "node scripts/ai.mjs stop",
     "ai:status": "node scripts/ai.mjs status",
     "ai:logs": "node scripts/ai.mjs logs",
-    "test:ai": "vitest run --config vitest.litellm.config.mts"
+    "test:ai": "vitest run --config vitest.litellm.config.mts",
+    "test:ai:live": "vitest run --config vitest.live.config.mts",
+    "test:gateway": "node scripts/gateway-check.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

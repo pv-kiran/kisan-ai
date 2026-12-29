@@ -1,5 +1,32 @@
-# No models yet: nothing here can call an external provider. Providers arrive in Phase 1D.
-model_list: []
+# Only these two free-tier models. The app owns retries, fallback and daily quotas.
+# rpm and tpm are a per-minute backstop; keep them at or below the account's real limits.
+model_list:
+  - model_name: kisan-chat
+    litellm_params:
+      model: gemini/gemini-3.8-flash
+      api_key: os.environ/GEMINI_API_KEY
+      reasoning_effort: low # thinking cannot be switched off on this model
+      max_retries: 0
+      rpm: 10
+  - model_name: kisan-chat-backup
+    litellm_params:
+      model: groq/openai/gpt-oss-120b
+      api_key: os.environ/GROQ_API_KEY
+      reasoning_effort: low
+      extra_body:
+        include_reasoning: false
+      max_retries: 0
+      rpm: 10
+      tpm: 8000
+
+router_settings:
+  num_retries: 0
+  max_fallbacks: 0
+  disable_cooldowns: true
+  optional_pre_call_checks: ["enforce_model_rate_limits"]
+
+litellm_settings:
+  num_retries: 0
 
 general_settings:
   # Without a database this is the only credential, with full administrator rights.

@@ -4,6 +4,8 @@ import { z } from "zod";
 
 import { getGatewayEnv } from "@/config/server-env";
 
+import { wrongKeySchema } from "./errors";
+
 export const GATEWAY_TIMEOUT_MS = 5_000;
 
 export type GatewayFailure =
@@ -20,8 +22,6 @@ export type GatewayResult<T> =
   | { ok: false; error: GatewayFailure; status?: number };
 
 const modelListSchema = z.object({ data: z.array(z.object({ id: z.string() })) });
-// Without a database, the gateway answers a wrong key with 400 and this error type.
-const wrongKeySchema = z.object({ error: z.object({ type: z.literal("no_db_connection") }) });
 
 type Options = {
   baseUrl: string;

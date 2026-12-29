@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 
 const dir = "infrastructure/litellm";
 const actions = {
-  start: ["up", "--detach", "--wait", "--wait-timeout", "240"],
+  start: ["up", "--detach", "--wait", "--wait-timeout", "360"],
   stop: ["down"],
   status: ["ps", "--all"],
   logs: ["logs", "--tail", "100"],

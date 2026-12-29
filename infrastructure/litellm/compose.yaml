@@ -14,6 +14,9 @@ services:
       - ./config.yaml:/app/config.yaml:ro
     environment:
       LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-}
+      # Provider keys stay in this container. Empty means that provider cannot be called.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       # No startup downloads or telemetry.
       LITELLM_LOCAL_MODEL_COST_MAP: "true"
       LITELLM_LOCAL_BLOG_POSTS: "True"
@@ -30,4 +33,5 @@ services:
       interval: 10s
       timeout: 5s
       retries: 6
-      start_period: 90s
+      # Startup has taken from 30 s to over 3 minutes on the 8 GB development machine.
+      start_period: 240s

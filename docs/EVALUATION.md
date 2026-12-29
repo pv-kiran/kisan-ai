@@ -48,3 +48,7 @@ Live runs are manual and quota-aware. Regular tests use mocks. BGE-M3 and multil
 ## Results
 
 None yet.
+
+## Generation smoke tests (Phase 1D)
+
+`npm run test:ai:live` sends one short synthetic English, Malayalam and Hindi prompt and records latency, usage and the estimated versus reported input tokens. It checks the script of the reply, not its quality. First run: 2026-12-29, [results](STEP.md#phases-1d-and-1e-live-results). Offline runs use fixed fake text and say nothing about model quality.

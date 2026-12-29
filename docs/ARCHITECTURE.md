@@ -1,6 +1,6 @@
 # Architecture
 
-The application shell (Phase 1A) and a read-only scheme list on local Supabase (Phase 1B) are implemented, as is a server-only client for the LiteLLM gateway (Phase 1C, `lib/ai/llm`, model listing only). The scheme list path is: page → `features/schemes/data` repository → request-scoped client in `lib/supabase` → RLS. Each item is marked **Finalized** (agreed), **Proposed** (needs validation) or **Open** (undecided).
+The application shell (Phase 1A) and a read-only scheme list on local Supabase (Phase 1B) are implemented, as is a server-only client for the LiteLLM gateway (`lib/ai/llm`: generation, streaming, routing and limits; see [Generation](#generation)). The scheme list path is: page → `features/schemes/data` repository → request-scoped client in `lib/supabase` → RLS. Each item is marked **Finalized** (agreed), **Proposed** (needs validation) or **Open** (undecided).
 
 A modular monolith with feature-based folders.
 
@@ -141,3 +141,31 @@ An LLM may help explain a result but never produces or changes it.
 | Where application rate-limit counters live, and how guests are identified | 2 |
 | Internationalization library | 7 |
 | Cloud hosting for Next.js, Supabase and LiteLLM within ₹0 (local-first until then) | 9 |
+
+## Generation
+
+`generateCompletion` and `streamCompletion` (server only) → quota reservation → gateway alias → provider. No page or route calls them yet.
+
+| File in `src/lib/ai/llm/` | Responsibility |
+|---|---|
+| `settings.ts` | The two allowed models and default limits |
+| `request.ts` | Request validation and input token estimate |
+| `quota.ts` | Per-model counters, cooldown, concurrency |
+| `attempt.ts`, `sse.ts` | One HTTP request: deadlines, validation, streaming |
+| `errors.ts` | Typed errors and what each allows next |
+| `generate.ts` | Retry, fallback and the overall deadline |
+
+**Ownership:** the app owns retries, fallback and quotas. The gateway translates to each provider, has zero retries and no fallback, and keeps a per-minute request limit as a backstop. Reason: LiteLLM 1.108.35 has no daily limits or first-token deadline, and applies retries to each model separately.
+
+| Failure before any visible text | Next step |
+|---|---|
+| 5xx | One retry of the primary, then backup |
+| Gateway unreachable | One retry; no backup, which shares the gateway |
+| 429 with `Retry-After` up to 3 s | Wait, one retry, then backup |
+| Other 429, daily quota | Backup; pause the model (1 minute, or 1 hour for daily) |
+| Timeout, empty or cut stream | Backup |
+| Invalid request, authentication, unknown model, safety block, malformed reply, cancellation | Stop |
+
+At most three attempts, one retry and one switch within 60 s. After visible text, any failure is reported as `interrupted` with `partial: true`.
+
+**Defaults:** 20 s per non-streaming attempt; streaming 15 s to first text and 15 s of silence; 4,000 estimated input tokens; 1,024 output tokens including reasoning; 2 concurrent generations; 80% of each configured quota.
