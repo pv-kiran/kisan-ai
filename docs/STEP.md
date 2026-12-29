@@ -759,7 +759,7 @@ See [final checks](#phases-1d-and-1e-final-checks).
 
 ### Known limitations
 
-- **Gemini has not completed a real request** (see live results). Quality and the token estimate are unreviewed.
+- Gemini latency is high and uneven (see the second live run). Factual quality and the token estimate are unreviewed.
 - If a provider ends a stream early but cleanly, the gateway reports a normal `stop`. It cannot be detected.
 - Groq non-streaming fails in this LiteLLM version if a reply lacks `service_tier`. Real replies are expected to include it; the live test must confirm.
 - `test:ai` failed once with all services running (no answer within 5 s, 0.06 GB free) and passed on repeat.
@@ -823,3 +823,22 @@ Approved by the user on 2026-12-29. **1D is closed with an exception: Gemini is 
 - Choose the temporary primary model. The recorded Gemini limits are 5 requests a minute and 20 a day; the app uses 80%, and a 503 costs two of them.
 - The gateway backstop for `kisan-chat` (10 a minute) is looser than that limit; the app's own limit applies first.
 - All blockers in [provider security](SECURITY.md#providers-and-generation-phases-1d-and-1e) still apply.
+
+## Phases 1D and 1E: second live run
+
+Run by the user on 2026-12-29. It replaces the Gemini exception in the closure above: **streaming and non-streaming inference are now verified for both providers.** Gemini's latency and reliability remain unresolved.
+
+| Case | Gemini `gemini-3.8-flash` | Groq `openai/gpt-oss-120b` |
+|---|---|---|
+| English | **Timed out**, 20,017 ms | Passed, 719 ms |
+| English, stream | Passed, 14,245 ms (first text 14,188 ms) | Passed, 625 ms (first text 473 ms) |
+| Malayalam, stream | Passed, 4,018 ms (first text 3,998 ms) | Passed, 421 ms (first text 300 ms) |
+| Hindi | Passed, 3,199 ms | Passed, 379 ms |
+
+- Gemini's slowest first text was 0.8 s inside the 15 s limit.
+- Across both runs Gemini passed 3 of 8 (two 503s, three timeouts) and Groq 8 of 8. The samples are too small for a failure rate.
+- The gateway log for this run shows seven 200 responses; the timed-out request has no response line.
+- "Passed" means a reply arrived in the expected script. One Groq Malayalam reply was factually wrong: see [evaluation](EVALUATION.md#future-cases).
+- Routing (Gemini primary, Groq backup), timeouts and retry policy are unchanged by the user's decision.
+
+**Budget overrun:** 16 requests were attempted across the two runs, 8 per provider, against an approved maximum of 12 (6 per provider). The whole suite was run a second time; nothing in the test command enforces a total across runs. **No live budget remains**: further requests need new approval.

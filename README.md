@@ -6,7 +6,7 @@ An independent multilingual AI assistant that helps Indian farmers discover, und
 
 ## Status
 
-**Database foundation (Phase 1B).** A Next.js app with a home page and a sample scheme list read from a local Supabase database. The records are fictional. A server-side generation client calls two free-tier models through a local LiteLLM gateway, with retries, fallback and limits; one live test on 2026-12-29 succeeded with Groq and failed with Gemini, which was overloaded or too slow. There is no chat page yet, and the planned features are not built.
+**Database foundation (Phase 1B).** A Next.js app with a home page and a sample scheme list read from a local Supabase database. The records are fictional. A server-side generation client calls two free-tier models through a local LiteLLM gateway, with retries, fallback and limits; live tests on 2026-12-29 succeeded with both providers, though Gemini was often overloaded or close to the time limits. There is no chat page yet, and the planned features are not built.
 
 ## Scope
 

@@ -52,3 +52,13 @@ None yet.
 ## Generation smoke tests (Phase 1D)
 
 `npm run test:ai:live` sends one short synthetic English, Malayalam and Hindi prompt and records latency, usage and the estimated versus reported input tokens. It checks the script of the reply, not its quality. First run: 2026-12-29, [results](STEP.md#phases-1d-and-1e-live-results). Offline runs use fixed fake text and say nothing about model quality.
+
+## Future cases
+
+Observed failures to include in the multilingual set. A language-script check does not catch them.
+
+| Date | Model | Prompt | Failure |
+|---|---|---|---|
+| 2026-12-29 | Groq `openai/gpt-oss-120b`, Malayalam, streaming | `നെൽകൃഷിയെക്കുറിച്ച് ഒരു ചെറിയ വാക്യം മലയാളത്തിൽ എഴുതുക.` (one short Malayalam sentence about rice farming) | Claimed that rice cultivation provides meat, milk and skin |
+
+Recorded from the user's review; the full reply text was not saved. Expected: factually correct statements about rice farming, judged by a Malayalam reader.
