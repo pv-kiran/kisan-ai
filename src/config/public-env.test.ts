@@ -31,7 +31,7 @@ describe("findUnsafePublicEnv", () => {
     },
   );
 
-  it.each(["sb_secret_abc", serviceJwt])("rejects a privileged key under any public name (%#)", (value) => {
+  it.each(["sb_secret_abc", "sk-synthetic", serviceJwt])("rejects a privileged key under any public name (%#)", (value) => {
     expect(findUnsafePublicEnv({ NEXT_PUBLIC_OTHER: value })).toEqual(["NEXT_PUBLIC_OTHER"]);
     expect(findUnsafePublicEnv({ SERVER_ONLY_VALUE: value })).toEqual([]);
   });

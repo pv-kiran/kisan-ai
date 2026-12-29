@@ -1,0 +1,33 @@
+# Local LiteLLM gateway, without a database. Use `npm run ai:start`.
+name: kisan-litellm
+
+services:
+  litellm:
+    # LTS 1.108.35. Signature verified with cosign against this digest; re-verify before changing it.
+    image: ghcr.io/berriai/litellm:v1.108.35@sha256:131a01b2ca3ae85d279c5d99b5e97de4aceaee3167d15de8fd344baef80d3556
+    container_name: kisan-litellm
+    command: ["--config", "/app/config.yaml", "--port", "4000", "--num_workers", "1"]
+    ports:
+      # This machine only. Verify with netstat after any change.
+      - "127.0.0.1:4000:4000"
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-}
+      # No startup downloads or telemetry.
+      LITELLM_LOCAL_MODEL_COST_MAP: "true"
+      LITELLM_LOCAL_BLOG_POSTS: "True"
+      LITELLM_TELEMETRY_DISABLED: "true"
+      NO_DOCS: "True"
+      NO_OPENAPI: "True"
+    mem_limit: 1536m
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      # Liveness only. /health would send real requests to every configured model.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 90s

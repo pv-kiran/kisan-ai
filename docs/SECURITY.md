@@ -139,3 +139,12 @@ A block rule takes precedence over an allow rule. Limits: the ports keep listeni
 - Legacy `anon` JWT keys are rejected for the Supabase key variable.
 - Plain HTTP is accepted for any host; require HTTPS before hosting.
 - Anything already built keeps the values it was built with.
+
+## AI gateway (Phase 1C)
+
+- **Exposure:** published on `127.0.0.1:4000` only, confirmed with `netstat`; not reachable through the computer's Wi-Fi address. The admin web page at `/ui/` cannot be switched off and is reachable from this computer.
+- **Image:** pinned by digest; cosign signature verified for identity `BerriAI/project-releaser` and the GitHub Actions issuer. LiteLLM 1.107.0 was compromised in October 2026, so never use a moving tag.
+- **Advisories:** 1.108.35 is outside the affected ranges of the five advisories checked. Many others were not opened; check before each upgrade.
+- **Outbound:** no provider keys and no models. It started and served requests on a network without internet access. On the normal network, outbound traffic is not blocked.
+- **Master key (limitation):** without a database there is one key with full administrator rights, and the app uses it. It is server-only and rejected from `NEXT_PUBLIC_` variables.
+- **Before production (required):** revisit gateway authorization. Use restricted keys (needs a database) or keep the gateway on a private network that only the app server can reach, and rotate the key.

@@ -6,7 +6,7 @@ An independent multilingual AI assistant that helps Indian farmers discover, und
 
 ## Status
 
-**Database foundation (Phase 1B).** A Next.js app with a home page and a sample scheme list read from a local Supabase database. The records are fictional. The planned features and all AI services are not built yet.
+**Database foundation (Phase 1B).** A Next.js app with a home page and a sample scheme list read from a local Supabase database. The records are fictional. A local LiteLLM gateway is connected on the server side, with no models configured. The planned features are not built yet.
 
 ## Scope
 

@@ -19,7 +19,8 @@ export const publicEnvSchema = z.object({
 });
 
 function isPrivilegedKey(value: string): boolean {
-  if (value.startsWith("sb_secret_")) return true;
+  // Supabase secret keys, and "sk-" keys such as the LiteLLM master key.
+  if (value.startsWith("sb_secret_") || value.startsWith("sk-")) return true;
   const payload = value.split(".")[1];
   if (!value.startsWith("eyJ") || !payload) return false;
   try {

@@ -656,3 +656,73 @@ The user approved the implementation and review fixes. Phase 1B implementation i
 | Phase 1B.5 assessment review | **Deferred** |
 
 Scores: 1B.6 12/15; cumulative original score 76/95 ([Learning](LEARNING.md#supabase-foundation-phase-1b)).
+
+## Phase 1C: LiteLLM gateway foundation (2026-12-29)
+
+### What was done
+
+Added a pinned LiteLLM proxy in Docker, `ai:*` scripts, a server-only client that lists models, gateway configuration checks and tests.
+
+### Why it was done
+
+One server-side path to AI providers, ready for Phase 1D, with no provider connected yet.
+
+### How it works
+
+`lib/ai/llm/gateway.ts` calls `/v1/models` with a five-second deadline, checks the response with Zod and returns a typed result without error text. Configuration is read only when called.
+
+### Implementation files
+
+- Added: `infrastructure/litellm/`, `scripts/ai.mjs`, `src/config/server-env.ts`, `src/lib/ai/llm/`, `tests/integration/litellm/`, `vitest.litellm.config.mts`
+- Changed: `package.json`, `.env.example`, `src/config/public-env.ts` (rejects `sk-` keys) and its test, `vitest.integration.config.mts` (database tests no longer include gateway tests), documentation
+
+### Verification results
+
+| Check | Result |
+|---|---|
+| Image signature | Verified; identity and issuer as expected |
+| Sealed network, no internet | Ready in 35 s; liveness and readiness 200; egress blocked |
+| Empty model registry | Accepted |
+| Missing key / wrong key | 401 / 400 "No connected db" |
+| Port | `127.0.0.1:4000` only |
+| `npm run test:ai` | 7 passed; gateway down: exit 1, "no tests" |
+| Next.js route (temporary, removed) | Correct key: empty list; wrong key: unauthorized; stopped: unreachable; unset: not configured; home page 200 each time |
+| Key in logs, `.next`, Git files | Not found |
+| Final `lint`, `typecheck`, `build` (route removed) | Passed |
+| `npm test` / `test:hooks` | 52 passed / 135 passed |
+
+### Accepted limitations of database-free mode
+
+No virtual keys, spend tracking or budgets; one administrator key; the admin page stays on.
+
+### Known limitations
+
+- No model call has been made, so inference is untested. Retries, fallbacks and rate limits are Phase 1E.
+- Memory with Supabase running at the same time is unmeasured.
+- `test:db` was not run: Supabase stayed stopped as instructed.
+
+### Pending decisions and dependencies
+
+- Review and commit of Phase 1C.
+- Phase 1D: provider terms, keys and verified model IDs.
+
+## Phase 1C closure
+
+Approved by the user. Two small changes first: a test showing that only the recognised `no_db_connection` error makes a 400 "unauthorized", and a `test:ai` preflight that names why the gateway is unusable, including a key mismatch.
+
+| Final check | Result |
+|---|---|
+| `lint`, `typecheck` | Passed |
+| `npm test` | 53 passed |
+| `npm run test:ai`: down / correct key / wrong key | Fails with "no tests" / 7 passed / fails with "no tests" |
+| Temporary verification route | Absent |
+
+The production build and hook tests were not rerun: the changes touch tests only.
+
+**Remaining limitations**
+
+- The app holds the gateway's master key, which has full administrator rights. Revisit before production.
+- The admin page at `/ui/` cannot be switched off.
+- Only five security advisories were checked against 1.108.35; the others are unreviewed.
+- No model call has been made: inference is untested.
+- Memory with Supabase and LiteLLM running together is unmeasured.

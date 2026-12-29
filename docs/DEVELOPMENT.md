@@ -67,6 +67,22 @@ Containers had no restarts, but host headroom is very small: one check run stall
   - **Limitations:** the option is experimental and may change or disappear. `npm audit` covers dependency advisories but does not announce new Next.js releases.
   - **Review at every Next.js upgrade:** check that both options still exist and behave the same, whether `agentUpgrade` can be turned back on, and that `next dev` leaves no `AGENTS.md`.
 
+## AI gateway
+
+A local LiteLLM proxy without a database. No models are configured yet.
+
+| Command | Does |
+|---|---|
+| `npm run ai:start` / `ai:stop` | Starts or removes the gateway on 127.0.0.1:4000 |
+| `npm run ai:status` / `ai:logs` | Container state and recent logs |
+| `npm run test:ai` | Live gateway tests; fails at once if the gateway is down |
+
+**Setup:** create `infrastructure/litellm/.env` from its example with a random `sk-` key, and put the same value in `.env.local` as `LITELLM_API_KEY`. Without these the app still builds and runs.
+
+**Measured on 2026-12-29:** ready in 33–35 s; about 585 MiB of a 1.5 GiB limit; image 1.31 GB; no restarts. Host free memory was 0.22–0.65 GB. Running it together with Supabase has **not** been measured.
+
+**Upgrading:** version 1.108.35 is a long-term support release, supported until about February 10, 2027. Read the security advisories, verify the new digest with cosign against the identity on the release page, then change `compose.yaml`.
+
 ## Workflow
 
 1. Explain the relevant concepts.

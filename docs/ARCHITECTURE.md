@@ -1,6 +1,6 @@
 # Architecture
 
-The application shell (Phase 1A) and a read-only scheme list on local Supabase (Phase 1B) are implemented: page → `features/schemes/data` repository → request-scoped client in `lib/supabase` → RLS. Each item is marked **Finalized** (agreed), **Proposed** (needs validation) or **Open** (undecided).
+The application shell (Phase 1A) and a read-only scheme list on local Supabase (Phase 1B) are implemented, as is a server-only client for the LiteLLM gateway (Phase 1C, `lib/ai/llm`, model listing only). The scheme list path is: page → `features/schemes/data` repository → request-scoped client in `lib/supabase` → RLS. Each item is marked **Finalized** (agreed), **Proposed** (needs validation) or **Open** (undecided).
 
 A modular monolith with feature-based folders.
 

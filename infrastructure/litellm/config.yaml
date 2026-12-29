@@ -1,0 +1,6 @@
+# No models yet: nothing here can call an external provider. Providers arrive in Phase 1D.
+model_list: []
+
+general_settings:
+  # Without a database this is the only credential, with full administrator rights.
+  master_key: os.environ/LITELLM_MASTER_KEY

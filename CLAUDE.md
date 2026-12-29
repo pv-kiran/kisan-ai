@@ -2,7 +2,7 @@
 
 Kisan AI: a multilingual RAG assistant for Indian agricultural schemes (Central and Kerala). A learning-first, production-oriented modular monolith. The product is "Kisan AI"; the directory stays `kissan_ai`.
 
-**Status:** Phase 1B (local Supabase foundation; synthetic data only). See [docs/STEP.md](docs/STEP.md).
+**Status:** Phase 1C (local Supabase and AI gateway foundations; no models; synthetic data only). See [docs/STEP.md](docs/STEP.md).
 
 ## Workflow (every implementation phase)
 

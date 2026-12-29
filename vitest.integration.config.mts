@@ -5,7 +5,7 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   test: {
     environment: "node",
-    include: ["tests/integration/**/*.test.ts"],
+    include: ["tests/integration/*.test.ts"],
     globalSetup: ["./tests/integration/global-setup.ts"],
     fileParallelism: false,
     testTimeout: 60_000,

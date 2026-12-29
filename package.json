@@ -14,7 +14,12 @@
     "db:start": "node scripts/db-start.mjs",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset --local --network-id kisan-local",
-    "test:db": "vitest run --config vitest.integration.config.mts"
+    "test:db": "vitest run --config vitest.integration.config.mts",
+    "ai:start": "node scripts/ai.mjs start",
+    "ai:stop": "node scripts/ai.mjs stop",
+    "ai:status": "node scripts/ai.mjs status",
+    "ai:logs": "node scripts/ai.mjs logs",
+    "test:ai": "vitest run --config vitest.litellm.config.mts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
