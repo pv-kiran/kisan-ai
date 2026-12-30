@@ -21,12 +21,16 @@
     "ai:logs": "node scripts/ai.mjs logs",
     "test:ai": "vitest run --config vitest.litellm.config.mts",
     "test:ai:live": "vitest run --config vitest.live.config.mts",
-    "test:gateway": "node scripts/gateway-check.mjs"
+    "test:gateway": "node scripts/gateway-check.mjs",
+    "ingest": "node scripts/ingest.mjs"
   },
   "dependencies": {
+    "@langchain/core": "1.5.7",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.121.0",
     "next": "16.5.3",
+    "parse5": "8.1.1",
+    "pdfjs-dist": "6.5.438",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",

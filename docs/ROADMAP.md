@@ -11,6 +11,7 @@ Phases are finalized; exit criteria are proposed. Each phase follows the [workfl
 | 1C | LiteLLM Proxy | Pinned image runs; keys come from environment | Complete; [remaining limitations](STEP.md#phase-1c-closure) |
 | 1D | Gemini and Groq | Verified model IDs; streamed test response; provider terms reviewed | Closed; both verified live, with [Gemini latency and reliability limitations](STEP.md#phases-1d-and-1e-second-live-run) |
 | 1E | Routing, fallbacks; provider rate limits (RPM/TPM), bounded retries, timeouts | Failure and limit tests pass; no paid route reachable | Complete; [verified offline](STEP.md#phases-1d-and-1e-closure) |
+| 2A | Local document ingestion: TXT, PDF, HTML and JSON to validated LangChain Documents | Offline tests pass on synthetic files; limits and worker termination tested | Complete; synthetic data only, [limitations](STEP.md#phase-2a-document-ingestion-2026-12-29) ([record](STEP.md#phase-2a-document-ingestion-2026-12-29)) |
 | 2 | RAG fundamentals: parsing, chunking, embeddings, storage, retrieval, first cited chat, initial multilingual embedding evaluation; application rate limits with the first chat endpoint | Cited answer from verified PM-KISAN content; chat limits tested; RLS tests pass; baseline metrics recorded | Not started |
 | 3 | Hybrid retrieval, query rewriting, reranking, context engineering | Each change compared with the baseline | Not started |
 | 4 | Authentication, authorization, RLS, farmer profiles | Tests prove user isolation and admin-only access | Not started |

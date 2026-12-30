@@ -1,0 +1,3 @@
+# Exact bytes matter: PDF offsets and file checksums.
+*.pdf binary
+sample.txt -text whitespace=cr-at-eol

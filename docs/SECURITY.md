@@ -166,3 +166,33 @@ A block rule takes precedence over an allow rule. Limits: the ports keep listeni
 5. Gateway master-key authorization and the admin page.
 6. Supabase ports 54321 and 54322 answer on the Wi-Fi address (rechecked 2026-12-29). No project setting fixes this: run `npm run db:stop` when not in use and only on trusted networks. A firewall rule would need approval.
 7. Unreviewed LiteLLM security advisories.
+
+## Document ingestion (Phase 2A)
+
+A local developer command; no route or upload reaches it. Ingest only files you chose yourself.
+
+| Limit | Value | How it is counted and enforced |
+|---|---|---|
+| File size | PDF 10, HTML 2, TXT 2, JSON 1 MiB | Bytes on disk, checked on the open file before a bounded read |
+| Manifest | 256 KiB, 20 entries | Before any document |
+| Run total | 50 MiB | Bytes read, failed entries included; a file that would pass it is refused |
+| PDF pages | 100 | After opening, before any page is read |
+| Combining marks in a row | 64 | Checked before NFC; a longer run is held for review, unaltered |
+| Text per document | 500,000 Unicode code points | On extracted text: in the parser as it accumulates, then again after normalization. HTML headings, list markers and line breaks count; list indentation counts twice in the parser. The parser's early stop misses preformatted text inside list items, which the check after parsing still rejects; until then only the heap limit and deadline bound it |
+| Parser deadline | 30 s | PDF and HTML: the worker is terminated |
+| Worker heap | 256 MB | JavaScript heap of the worker only; buffers, native memory and the main thread are not covered |
+| Concurrency | 1 | One file at a time |
+
+TXT and JSON loading, hashing and normalization run on the main thread with no deadline. Whitespace handling is linear. NFC takes time that grows with the square of a run of combining marks, so runs longer than 64 are held for review and never reach it. The guard is linear: at most about 50 ms for 500,000 characters.
+
+**These limits are not a ceiling on total memory.** A compressed PDF stream is inflated into buffers outside the JavaScript heap: a 200 KiB file that inflates to 200 MiB peaked at about 600 MiB and was accepted. A file within 10 MiB could exhaust the machine.
+
+- **Worker threads are not a sandbox.** The parser has the process's file and network access. It gets no environment variables and its `fetch` is disabled, which are only precautions. A parser vulnerability would run with your rights.
+- **Paths:** the command accepts a manifest only below `data/corpus/` or `tests/fixtures/ingestion/`, reached without any symlink or junction from the project root, and files below the manifest's folder. Traversal, absolute document paths, UNC and device paths (refused before any filesystem call), streams, links and files with a second hard link are refused. These folder rules are applied by the command; a caller of `ingest()` chooses its own manifest.
+- **Residual risks:** a file or a folder could be swapped for a link between the checks and the read. A network drive mapped to a letter looks local. A hard link removed after it was made, or a copy, looks like an ordinary file.
+- **Content:** no PDF rendering, XFA or script execution; no HTML JavaScript; no URL is fetched. Instructions inside documents are plain text and stay untrusted in later phases.
+- **Telemetry:** `@langchain/core` includes LangSmith code. Ingestion only constructs `Document` objects, and the command removes `LANGSMITH_*` and `LANGCHAIN_*` variables. A test with tracing switched on saw no connection or request. Recheck when later phases use LangChain runnables, which can be traced.
+- **Logs:** output has IDs, statuses, codes and hash prefixes, never document text. `--show-text <documentId>` prints one document, with control and direction-override characters replaced; it is for checking extraction by eye.
+- **Extraction can be wrong while `ready`:** HTML hidden by a stylesheet or by inline styles other than `display:none` and `visibility:hidden` (for example zero opacity, zero font size or off-screen placement), and invisible or white PDF text, are extracted as normal text. A scanned page with a small text layer, such as a page number, looks valid. pdf.js can lose text from a damaged file without any warning. Real Malayalam and Hindi government PDFs are untested.
+- **Before untrusted uploads or automated sources:** evaluate process isolation, filesystem and network restrictions, decompression controls and enforceable memory limits. None exists now.
+- **Not covered:** Aadhaar and banking redaction. Inputs must be scheme documents without personal data ([checklist](DATA_SOURCES.md#pre-ingestion-checklist)).

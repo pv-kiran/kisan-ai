@@ -60,6 +60,7 @@ Containers had no restarts, but host headroom is very small: one check run stall
 | `npm test` | Unit and component tests in `src/`, once; no database needed |
 | `npm run test:db` | Live local database tests in `tests/integration/` |
 | `npm run test:hooks` | Claude Code hook tests (Node test runner) |
+| `npm run ingest -- <manifest>` | [Document ingestion](#document-ingestion); no services needed |
 
 - **Version limits:** TypeScript stays below 6.1 and ESLint on 9 because of `eslint-config-next` 16.5.3 and its plugins; jsdom stays on 29 because later versions need Node 24.15. npm reports ESLint 9 as no longer supported, so revisit when the plugins accept 10.
 - **Agent files:** `next.config.ts` turns off `agentRules` and `experimental.agentUpgrade`, which would write to `AGENTS.md`. This also turns off Next.js upgrade and security reminders, so run `npm audit` at each phase.
@@ -292,3 +293,20 @@ To run one case only (one request): `npx vitest run --config vitest.live.config.
 Quotas go in `.env.local` as `LLM_CHAT_QUOTA` and `LLM_BACKUP_QUOTA`, format `rpm=,tpm=,rpd=,tpd=` with `none` where no limit exists. Use the figures from your AI Studio and Groq console, and lower the gateway's `rpm` / `tpm` in `config.yaml` if yours are smaller.
 
 **All three services (2026-12-29):** database start 14–15 s; gateway 29–186 s; containers about 800 MiB in total; no restarts or OOM kills; host free memory 0.06–0.75 GB and commit headroom down to 0.54 GB. Treat this machine as at its limit: close other applications, and expect slow gateway starts.
+
+## Document ingestion
+
+```bash
+npm run ingest -- tests/fixtures/ingestion/manifest.json
+npm run ingest -- tests/fixtures/ingestion/manifest.json --show-text synthetic-page-en
+```
+
+Exit code 0: no entry failed (`review_required` included). 1: at least one failed. 2: nothing ran.
+
+Put real documents in `data/corpus/` (ignored by Git) with a `manifest.json`; paths are relative to it. `tests/fixtures/ingestion/manifest.json` is a working example.
+
+- **Required:** `documentId`, `path`, `format` (`pdf`, `html`, `txt`, `json`), `schemeCode`, `sourceRef` (`https` URL or `synthetic:name`), `documentType`, `language` (`en`, `ml`, `hi`, `mixed`), `jurisdiction` (`central`, `kerala`)
+- **Optional:** `issuingAuthority`, `publishedOn`, `effectiveFrom` (`YYYY-MM-DD`). Leave unknown values out.
+- **JSON input:** `{"schemaVersion":1,"kind":"faq","items":[{"id","question","answer"}]}` or `{"schemaVersion":1,"kind":"fields","records":[{"id","fields":[{"label","value"}]}]}`, with string values.
+
+The command loads TypeScript through Vite's `runnerImport`, which reads no env files. Recheck it when upgrading Vite. When extraction or preprocessing behaviour changes, update `PARSER_VERSIONS` or `PREPROCESSING_VERSION` in `limits.ts`. `golden.test.ts` records the exact output of the fixtures and fails on a change; update its values and the versions together. It covers only what the fixtures contain.

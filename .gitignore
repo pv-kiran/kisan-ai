@@ -45,3 +45,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Real source documents stay local: the MIT license does not cover them.
+/data/corpus/

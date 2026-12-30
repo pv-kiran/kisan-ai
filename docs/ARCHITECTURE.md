@@ -169,3 +169,50 @@ An LLM may help explain a result but never produces or changes it.
 At most three attempts, one retry and one switch within 60 s. After visible text, any failure is reported as `interrupted` with `partial: true`.
 
 **Defaults:** 20 s per non-streaming attempt; streaming 15 s to first text and 15 s of silence; 4,000 estimated input tokens; 1,024 output tokens including reasoning; 2 concurrent generations; 80% of each configured quota.
+
+## Document ingestion (as built)
+
+`manifest → path and size checks → one bounded read → file hash → extraction → normalization → quality flags → content hashes → metadata validation → LangChain Documents`. Files are processed one at a time, results stay in memory, and nothing is fetched or written.
+
+| File in `src/features/knowledge-base/ingestion/` | Responsibility |
+|---|---|
+| `contracts.ts` | Manifest, metadata and result types |
+| `limits.ts`, `errors.ts` | Limits, parser versions, error codes |
+| `source-file.ts`, `local-path.ts` | Path checks and bounded reads |
+| `text-loaders.ts` | UTF-8 decoding and the two JSON shapes |
+| `parse-worker.mjs`, `run-parser.ts` | PDF and HTML extraction; deadline, heap limit, reply validation |
+| `pdf-annotations.mjs` | Detects annotations whose text is not extracted |
+| `normalize.ts` | Preprocessing and quality flags |
+| `ingest.ts`, `cli.ts` | Orchestration, hashing, duplicates, report |
+
+**Units:** one Document per PDF page, per JSON record, and per TXT or HTML file. Empty pages get no Document but stay in the report.
+
+**Preprocessing:** NFC (not NFKC), line endings (vertical tab and next-line become line breaks), trailing spaces, repeated blank lines; control characters are removed and flagged. Joiners, digits, punctuation and hyphenation are kept.
+
+**Combining-mark guard:** before NFC, one linear pass looks for more than 64 combining marks in a row (`\p{M}`; any other character, including a joiner, ends the run). Such a unit is not normalized or altered and gets no Document, and the entry is `review_required` with `excessive_combining_marks`. Its `unitSha256` and the `contentSha256` then cover the raw extracted text. This is a defensive heuristic against slow normalization, not a rule of valid Unicode: ordinary text uses a few marks, and Unicode's stream-safe format stops at 30.
+
+**HTML:** scripts, styles, `noscript`, `nav`, embedded objects, text inputs and hidden elements are left out. Nothing else is guessed to be boilerplate: menus outside `nav` stay, because dropping them also dropped notices. Button text, `header`, `footer`, `aside`, image `alt` text and select options are kept. List numbers follow `start`, `value` and `reversed`. A table row is one line with cells separated by `|`; `rowspan`, `colspan` and nested tables raise `complex_table`. Link addresses are not kept, only link text.
+
+**PDF:** any annotation that is not a link, including form fields, raises `pdf_annotations` for its page, because its text is not in the page text. A failed inspection raises `pdf_annotations_unchecked`. Forms are not reconstructed.
+
+**Identity**
+
+| Value | SHA-256 of | Changes when |
+|---|---|---|
+| `documentId` | declared, not a hash | the logical document changes |
+| `fileSha256` | original bytes | the file changes |
+| `versionId` | `[documentId, fileSha256]` | the source version changes |
+| `metadataSha256` | `[[field, value or null], …]` in the order of `METADATA_FIELDS` | any declared field changes |
+| `processingFingerprint` | `[versionId, parserVersion, preprocessingVersion]` | the version or the processing changes |
+| `unitSha256` | one normalized unit | that unit's text changes |
+| `contentSha256` | the ordered list of normalized units | any text or unit boundary changes |
+
+Hash inputs are JSON arrays. Paths and times are never included.
+
+**Duplicates:** an entry is a `duplicate` only if both `processingFingerprint` and `metadataSha256` match an earlier successful entry, meaning the same document, bytes, metadata and processing. A changed file with the same text is kept as its own version and listed in `sameContentAs`. Scans without text are never compared by content.
+
+**For Phase 2B:** `versionId` alone does not identify a record. Two entries can share it and disagree on metadata. A stored unit is identified by `processingFingerprint`, its page or record pointer, and `metadataSha256`. Text and embeddings can be reused by `unitSha256` within one embedding model. When two metadata hashes meet one `versionId`, storage must treat them as revisions and choose one deliberately, never by overwrite order.
+
+**Metadata corrections (not implemented):** fixing a date changes `metadataSha256` only. Persistent storage should keep numbered metadata revisions of a `versionId` and update chunk metadata without re-embedding unchanged text. A changed `documentId` creates a new identity and needs an explicit retirement of the old one.
+
+**Publication boundary:** `documentsForChunking` returns only `ready` entries; the raw report also holds `review_required` Documents, so consume it through that function. `ready` is technical: every Document stays `unreviewed` and is not verified, published or approved to be sent to an AI or embedding provider.

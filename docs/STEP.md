@@ -1,6 +1,6 @@
 # Step Log
 
-Records completed work. Planning and implementation are listed separately. **No product features have been implemented.**
+Records completed work. Planning and implementation are listed separately. **No user-facing AI feature exists yet.**
 
 ## Planning milestones (no implementation)
 
@@ -842,3 +842,110 @@ Run by the user on 2026-12-29. It replaces the Gemini exception in the closure a
 - Routing (Gemini primary, Groq backup), timeouts and retry policy are unchanged by the user's decision.
 
 **Budget overrun:** 16 requests were attempted across the two runs, 8 per provider, against an approved maximum of 12 (6 per provider). The whole suite was run a second time; nothing in the test command enforces a total across runs. **No live budget remains**: further requests need new approval.
+
+## Phase 2A: document ingestion (2026-12-29)
+
+### What was done
+
+A local pipeline that turns TXT, PDF, HTML and JSON files into validated LangChain Documents, a developer command, synthetic fixtures and tests. No chunking, embeddings, storage or retrieval.
+
+### Why it was done
+
+Phase 2B needs text with traceable provenance. Extraction problems have to be visible before anything is chunked or embedded.
+
+### How it works
+
+A manifest declares each file and its metadata. The pipeline checks the path and size, reads the file once, hashes and parses those bytes, normalizes the text, raises review flags and builds Documents. PDF and HTML are parsed in a worker thread that is terminated at the deadline. Details: [Architecture](ARCHITECTURE.md#document-ingestion-as-built), [Security](SECURITY.md#document-ingestion-phase-2a), [command](DEVELOPMENT.md#document-ingestion).
+
+### Implementation files
+
+- Added: `src/features/knowledge-base/ingestion/`, `scripts/ingest.mjs`, `tests/fixtures/ingestion/`
+- Changed: `package.json` and lockfile (`@langchain/core` 1.5.7, `pdfjs-dist` 6.5.438, `parse5` 8.1.1, exact; `ingest` script), `.gitignore` (`data/corpus/`), documentation
+
+### Verification results
+
+| Check | Result |
+|---|---|
+| Compatibility proofs (pdf.js in a worker, termination, `runnerImport`, `Document`) | All passed before implementation |
+| `npm run lint`, `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | Final run: 279 passed, 1 skipped (20 files); 158 of them and the skip are ingestion. Earlier runs under memory pressure had occasional 5 s timeouts in worker tests; no timeout was raised |
+| `npm run test:hooks` | 135 passed |
+| `npm run ingest` on the four fixtures | 4 ready, exit 0 |
+| `npm audit`, `npm audit signatures` | 0 vulnerabilities; all registry signatures verified |
+
+The skipped test creates a file symlink, which this Windows account may not do. The junction and hard-link tests ran.
+
+Peak process memory (resident set), measured before the review corrections except where noted, one process per case, including about 127 MiB for the loader alone:
+
+| Case | Input | Peak |
+|---|---|---|
+| 100-page PDF | 0.6 MiB | 181 MiB |
+| Five 10 MiB PDFs (50 MiB run; padded, so little to parse) | 50 MiB | 303 MiB |
+| HTML, many small tags | 2 MiB | 372 MiB |
+| HTML, deeply nested | 2 MiB | 325 MiB |
+| Malayalam text, 500,000 code points | 1.4 MiB | 133 MiB |
+| JSON | 0.66 MiB | 175 MiB |
+
+The 256 MB worker limit covers only that thread's JavaScript heap, not this total.
+
+### Found while testing
+
+- A doubled byte-order mark made preprocessing non-idempotent. Fixed.
+- pdf.js returns partial or no text from a damaged compressed stream without an error, even with `stopAtErrors`. It does log a warning, which now raises `parser_warnings`.
+
+### Independent review and corrections
+
+Read-only `code-reviewer` and `security-reviewer` runs, with probes to confirm findings. No critical finding.
+
+| ID | Finding | Resolution |
+|---|---|---|
+| F1 | High: button text, including accordion headings, was dropped | Fixed |
+| F2 | The menu rule dropped linked notices | Fixed: the rule is removed |
+| F3 | Wrong list numbers for `value` and `start="0"` | Fixed; `reversed` supported |
+| F4 | Quadratic trailing-space pattern (100,000 spaces: 40 s) | Fixed (500,000: 2 ms) |
+| F5 | Annotation and form-field text missing without a flag | Fixed: flagged for review |
+| F6 | Table rows split by paragraphs in cells | Fixed; complex tables flagged |
+| F7 | Decompression is not bounded by the limits | **Accepted**, documented |
+| F8 | Tests that would pass with broken logic | Fixed: exact-output and identity tests |
+| F9 | One `versionId` could carry conflicting metadata | `metadataSha256` added; duplicates made exact |
+| L1, L3, L4, L6, L7, L8, L10, L11 | Linked approved root, ordinals, block boundaries, script ratio, vertical tab, record IDs, UNC and device paths, race wording | Fixed |
+| L2 | Hidden or invisible text extracted | **Accepted**, documented |
+| L5 | Image `alt` and option labels dropped | Fixed; other embedded content still omitted |
+| L9 | Version strings are bumped by hand | Golden test added |
+
+A focused re-review of the corrections confirmed them and found defects in the rewritten HTML walker, all fixed with tests: text after a list item was glued to it; list and table text counted twice against the limit; preformatted text in a list lost its indentation; a U+0001 became an unflagged space. Two claims in `SECURITY.md` were narrowed. A reported loss of nested `pre` text was guarded against and tested.
+
+**Unicode guard.** NFC was found to be quadratic for long runs of combining marks (40,000 alternating marks: 0.7 s). Runs longer than 64 are now detected in one pass before NFC and held for review. On 500,000 characters the guard took at most 47 ms, and `normalizeText` on the worst accepted input (runs of 64) 67 ms. Preprocessing version 3.
+
+The last narrow review found no blocking issue.
+
+### Closure
+
+**Phase 2A is complete**, accepted by the user with the limitations below. It is a developer-run pipeline tested on synthetic files. It is **not** ready for unrestricted or untrusted uploads, and no real-world content has been verified.
+
+### Deferred technical debt
+
+Parser counting (both low):
+
+1. The parser's early text limit misses preformatted text inside list items: 600,005 code points passed the parser and were rejected by the later check.
+2. List indentation counts twice in the parser, so it can reject slightly under the limit.
+
+Also low: a few marks expand under NFC, so an accepted run of 64 could be longer afterwards. Nothing normalizes output twice.
+
+### Known limitations
+
+- pdf.js can shorten a page without any warning.
+- No OCR. PDF tables lose their structure and column order is not checked. Scans with a small text layer look valid.
+- HTML: `svg`, `math`, `iframe`, `object`, `canvas`, `nav`, `noscript`, inputs and link addresses are omitted. Menus outside `nav` are now kept. Content hidden by a stylesheet class is kept, and collapsed accordion panels marked hidden are excluded and flagged.
+- Flags for annotations and complex tables may send many real documents to review; there is no way yet to approve one.
+- Malayalam and Hindi PDF tests use synthetic Unicode mappings. Real government PDFs are untested, and no reader has reviewed extraction.
+- Quality flags are signals. `ready` does not mean correct, verified or cleared for any provider.
+- Compressed input can exceed the memory limits; the worker is not a sandbox; filesystem checks have race conditions.
+- The 64-mark guard is a heuristic: legitimate unusual text with a longer run would be held for review.
+- Duplicates are found within one run only.
+- No verified source exists yet. `test:db`, `test:ai` and `test:gateway` were not run; Docker services were not started.
+
+### Pending decisions and dependencies
+
+- A verified PM-KISAN source and a Malayalam and Hindi reviewer before Phase 2 can finish.
+- Persistent version management (below) with the database work.

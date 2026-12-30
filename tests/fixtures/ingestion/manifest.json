@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "documents": [
+    { "documentId": "synthetic-note-ml", "path": "sample.txt", "format": "txt", "schemeCode": "SYN-SCHEME", "sourceRef": "synthetic:note-ml", "documentType": "other", "language": "ml", "jurisdiction": "kerala" },
+    { "documentId": "synthetic-page-en", "path": "sample.html", "format": "html", "schemeCode": "SYN-SCHEME", "sourceRef": "synthetic:page-en", "documentType": "portal_page", "language": "en", "jurisdiction": "central" },
+    { "documentId": "synthetic-faq-hi", "path": "sample.json", "format": "json", "schemeCode": "SYN-SCHEME", "sourceRef": "synthetic:faq-hi", "documentType": "faq", "language": "hi", "jurisdiction": "central" },
+    { "documentId": "synthetic-guideline-en", "path": "sample.pdf", "format": "pdf", "schemeCode": "SYN-SCHEME", "sourceRef": "synthetic:guideline-en", "documentType": "guideline", "language": "en", "jurisdiction": "central", "publishedOn": "2026-12-01" }
+  ]
+}
