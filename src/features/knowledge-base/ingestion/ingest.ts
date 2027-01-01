@@ -1,10 +1,8 @@
-import { createHash } from "node:crypto";
 import path from "node:path";
 
 import { Document } from "@langchain/core/documents";
 
 import {
-  METADATA_FIELDS,
   manifestEntrySchema,
   manifestSchema,
   metadataSchema,
@@ -14,6 +12,13 @@ import {
   type ReviewReason,
 } from "./contracts";
 import { IngestError } from "./errors";
+import {
+  hashParts,
+  metadataSha256Of,
+  processingFingerprintOf,
+  sha256,
+  versionIdOf,
+} from "./identity";
 import { LIMITS, PARSER_VERSIONS, PREPROCESSING_VERSION, type Format } from "./limits";
 import { assertLocalPath } from "./local-path";
 import { codePointLength, normalizeText, qualityReasons } from "./normalize";
@@ -27,10 +32,6 @@ const EXTENSIONS: Record<Format, string[]> = {
   txt: [".txt"],
   json: [".json"],
 };
-
-const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
-// JSON keeps the boundaries: ["ab"] and ["a","b"] hash differently.
-const hashParts = (parts: string[]) => sha256(JSON.stringify(parts));
 
 export type IngestOptions = { parser?: ParserOptions; totalBytes?: number };
 
@@ -53,6 +54,14 @@ async function extract(
     throw new IngestError("content_mismatch");
   }
   return runParser({ kind: "html", html: text }, parser);
+}
+
+// A lone surrogate has no UTF-8 encoding: hashing would replace it with U+FFFD, so different
+// strings would get one hash. Nothing is repaired or removed; the whole entry fails.
+function assertWellFormed(units: RawUnit[]): void {
+  if (units.some((unit) => !unit.text.isWellFormed() || unit.recordId?.isWellFormed() === false)) {
+    throw new IngestError("malformed_unicode");
+  }
 }
 
 function assertTextLimit(texts: string[]): void {
@@ -103,6 +112,7 @@ export async function ingest(
 
     const fileSha256 = sha256(bytes);
     const extracted = await extract(format, bytes, options.parser);
+    assertWellFormed(extracted.units); // before any normalization or content hashing
     assertTextLimit(extracted.units.map((unit) => unit.text));
 
     let removedControls = false;
@@ -133,14 +143,14 @@ export async function ingest(
     else if (texts.includes("")) reasons.push("empty_pages");
     const status = reasons.length === 0 ? "ready" : "review_required";
 
-    const versionId = hashParts([entry.documentId, fileSha256]);
+    const versionId = versionIdOf(entry.documentId, fileSha256);
     const contentSha256 = hashParts(texts);
-    const metadataSha256 = sha256(
-      JSON.stringify(METADATA_FIELDS.map((field) => [field, declared[field] ?? null])),
-    );
+    const metadataSha256 = metadataSha256Of(declared);
     const parserVersion = PARSER_VERSIONS[format];
-    const processingFingerprint = sha256(
-      JSON.stringify([versionId, parserVersion, PREPROCESSING_VERSION]),
+    const processingFingerprint = processingFingerprintOf(
+      versionId,
+      parserVersion,
+      PREPROCESSING_VERSION,
     );
     const unitReports = units.map((unit) => ({
       page: unit.page,

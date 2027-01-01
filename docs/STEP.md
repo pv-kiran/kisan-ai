@@ -949,3 +949,142 @@ Also low: a few marks expand under NFC, so an accepted run of 64 could be longer
 
 - A verified PM-KISAN source and a Malayalam and Hindi reviewer before Phase 2 can finish.
 - Persistent version management (below) with the database work.
+
+## Phase 2B: chunking (2026-12-31)
+
+### What was done
+
+A local pipeline that splits `ready` ingestion units into chunks with exact source offsets, inherited metadata and deterministic IDs, a `chunk` command, and a correction to ingestion for malformed Unicode. No embeddings, storage or retrieval. No new dependency.
+
+```mermaid
+flowchart LR
+    A[Ingestion: ready units] --> B[Verify hashes] --> C[Find boundaries] --> D[Pieces that fit]
+    D --> E[Pack with overlap] --> F[Metadata and IDs] --> G[Validate document] --> H[Chunks in memory]
+    B -. failure .-> X[Document excluded]
+    G -. integrity failure .-> Y[Run aborted]
+```
+
+### Why it was done
+
+Retrieval needs passages small enough to embed and traceable to their source. The splitter is custom because provenance needs exact offsets, which LangChain's splitter does not return.
+
+### How it works
+
+[Architecture](ARCHITECTURE.md#chunking-as-built), [limits](SECURITY.md#chunking-phase-2b), [command](DEVELOPMENT.md#chunking). Sizes are graphemes, not model tokens; 800 with 80 overlap is an experimental start.
+
+### Implementation files
+
+- Added: `src/features/knowledge-base/chunking/`, `scripts/chunk.mjs`, `scripts/run-cli.mjs`, `ingestion/identity.ts` (hash helpers moved from `ingest.ts`), a test and a worker fixture for surrogates
+- Changed: `ingestion/ingest.ts`, `errors.ts`, `limits.ts` (preprocessing 4), `cli.ts` (two exports), two ingestion tests, `scripts/ingest.mjs`, `package.json` (`chunk` script), documentation
+
+### Ingestion correction
+
+Reproduced first: JSON with `\ud800` escapes was accepted as `ready`, and `a\ud800` and `a\udbff` have the same UTF-8 bytes and therefore the same SHA-256. This is lossy encoding, not a hash collision. Such entries now fail with `malformed_unicode`. `PREPROCESSING_VERSION` is 4 because the outcome for some input changed; output for accepted input did not. Found on the way: pdf.js turns a lone surrogate in a font map into U+10000, which is well-formed and not detectable.
+
+### Found while implementing
+
+- `und` resolved to `en-IN`, the machine's locale. The segmenters use `en`.
+- `Intl.Segmenter` ends a sentence at every line break, which defeated the PDF order. Sentences are now found with line breaks read as spaces.
+- The chunker first hashed unit texts before checking that they were well-formed. Fixed.
+
+### Verification results at first implementation
+
+| Check | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck`, `npm run build` | Passed |
+| `npm test` | 454 passed, 1 skipped (28 files): 167 chunking, 166 and the skip ingestion |
+| `npm run test:hooks` | 135 passed |
+| `npm run ingest` on the fixtures | 4 ready, exit 0 |
+| `npm run chunk`, default | 6 chunks from 6 units, ratio 1.00, exit 0 |
+| `npm run chunk --max-size 100 --overlap 25` | 11 chunks, lengths 45 to 100, overlap 7 to 22, full coverage, ratio 1.11, exit 0 |
+
+The skipped test is the file symlink one. Earlier in this work, with about 0.6 GB free, 14 ingestion tests and one test worker timed out at 5 s together; they passed with `--maxWorkers=2` and in the final default run. No timeout was raised. One proof run reported a 870 MiB peak that three traced reruns (79 to 86 MiB) did not reproduce.
+
+Time and peak process memory, one process per case, synthetic text, default settings unless noted:
+
+| Input | Chunks | Chunking and validation | Peak |
+|---|---|---|---|
+| One document of 500,000 code points (English, Malayalam, Hindi, unseparated) | 476 to 695 | 106 to 194 ms | 182 to 213 MiB |
+| 20 such Malayalam documents | 10,260 | 1.9 s | 358 MiB |
+| 20 such English documents | 13,680 | 1.8 s | 357 MiB |
+| 20 Malayalam, size 200, overlap 50 | 17,948, then `run_chunk_limit` | 1.1 s | 334 MiB |
+| Huge whitespace runs, 160,000 paragraphs, one giant grapheme | 0 to 695 | under 0.4 s | 190 MiB at most |
+
+The peaks include about 150 MiB for the loader and ingestion. Database, gateway and live tests were not run.
+
+### Independent review and corrections
+
+Read-only `code-reviewer` and `security-reviewer` runs, with findings reproduced by probes. No critical finding.
+
+| ID | Finding | Resolution |
+|---|---|---|
+| F1 | High: indentation could be dropped or shortened, even when short | Fixed: no cut inside indentation; `oversized_indentation` when it cannot fit |
+| F2 | Validator barely checked `boundary`; some checks had no isolated test | Text-contradiction checks, an indentation check, separate codes and tests. `boundary` is documented as advisory |
+| F3 | Tests too permissive to catch F1 | Predicted failures, an indentation invariant, a golden input that splits, error codes asserted |
+| F4 | Lone surrogates accepted in `issuingAuthority` and `sourceRef` | Rejected as `metadata_invalid`. The other declared fields already refuse them by their patterns |
+| F5 | A command that failed to load exited 1 | Exit 2 with `load_failed`, for `ingest` and `chunk` |
+| F6 | Run limits described too broadly | Documented: they bound released output, not work |
+| F7 | Grapheme overlap described too narrowly | Documented and tested |
+
+The chunker is `recursive-spans/2` and the boundary policy 2, so every chunking fingerprint and chunk ID changed; recorded spans of the committed fixtures did not. Preprocessing stays 4: accepted input gives the same output.
+
+A first version of the F2 check refused boundaries that the splitter legitimately reports after a forced cut, which would have aborted a run. No existing test noticed. Found before review; `agreement.test.ts` now covers it.
+
+The new indentation, metadata and loader tests were run against the old code (17 failed), then the splitter, validator and random tests against it again (23 failed).
+
+After the corrections: lint, type check and build passed; `npm test` 498 passed, 1 skipped (32 files), twice, and 523 passed, 1 skipped (34 files) after D1 and D2; `npm run test:hooks` 135 passed; fixtures 4 ready and 6 chunks by default, 11 at 100 and 25, with 750 of 750 UTF-16 units covered. One earlier full run had the new random test time out at 5.2 s; it was made cheaper, and no timeout was raised. 500,000 code points chunked or failed in 64 to 560 ms at up to 191 MiB; old and new splitter timings overlapped.
+
+**Found by the focused review, then fixed.** Both reviewers found two Medium defects that the corrections had introduced. Both were reproduced first.
+
+| ID | Finding | Resolution |
+|---|---|---|
+| D1 | A space joined to a prepend character (U+0D4E, U+0600) stays at the end of a chunk. The validator looked for spacing only after it, and aborted the whole run | The validator also counts that joined space. A claim the text contradicts is still refused |
+| D2 | The line-start search walked back over no-break spaces, so alternating spaces took quadratic time | One forward pass. A test counts character reads rather than timing them |
+
+No version changed: D1 is in the validator only, and old and new splitters gave identical chunk IDs, boundaries and overlap for 26,181 chunks from 6,000 random documents.
+
+| Alternating spaces, code points | Before | After |
+|---|---|---|
+| 10,000 | 284 to 320 ms | 31 to 51 ms |
+| 20,000 | about 1.0 s | 30 to 32 ms |
+| 40,000 | about 4.1 s | 40 to 52 ms |
+| 500,000 | not run | 170 ms, peak 183 MiB |
+
+Each case chunked into 2 chunks, at a peak of 147 to 155 MiB up to 40,000.
+
+The narrow review of D1 and D2 found no Critical, High or Medium issue. Security had no finding. Code had one Low: no test reached the `sentence` half of D1. One was added with U+070F and fails without that code; this test-only change was not re-reviewed.
+
+### Closure (2027-01-01)
+
+**Phase 2B is complete** for local processing of synthetic documents by a developer, accepted by the user with the limitations below. It is **not** approved for public or untrusted documents.
+
+Delivered: a custom structure-aware chunker, measured in graphemes, with exact source offsets, deterministic chunk identities, inherited metadata, integrity validation, resource limits and rejection of malformed Unicode. F1 to F7, D1 and D2 are resolved.
+
+| Final check | Result |
+|---|---|
+| `npm run lint`, `npm run typecheck` | Passed |
+| `npm test` | 523 passed, 1 skipped (file symlink), 34 files |
+| `npm run test:hooks` | 135 passed |
+| `npm run build` | Passed; only one test and documentation changed afterwards |
+| `ingest` and `chunk` on the fixtures | 4 ready; 6 chunks by default, 11 at 100 and 25; all 750 UTF-16 units covered |
+
+### Known limitations
+
+- Graphemes say little about tokens: with OpenAI's `cl100k_base` (not a candidate model) a Malayalam grapheme cost about ten times an English one. Token limits are unchecked until Phase 2C.
+- PDF extraction keeps little structure, so chunks can break mid-rule. A rule spanning two pages is always split.
+- Overlap can start mid-sentence when no sentence or line start fits. Later table chunks lose the header row. Later FAQ chunks lose the question.
+- A sentence can be cut after an abbreviation such as "No.". Menus kept by HTML extraction are chunked too.
+- A gap inside a line that is longer than a chunk can hold may be partly left out. Indentation is not: if it cannot fit, the document fails.
+- The `boundary` field is advisory. The validator shares the grapheme index and whitespace rule with the splitter.
+- Chunk IDs change with ICU or Unicode upgrades. Unit text is not stored.
+- A JSON file with more than 5,000 records fails.
+- No real government document has been verified, and no native reader has reviewed real content.
+- Run limits bound released output, not total work. There is no chunking deadline.
+- An 870 MiB peak seen once and worker timeouts under low memory remain unexplained.
+- Metadata is repeated on every chunk, which will matter once chunks are stored.
+- No approval to process public or untrusted documents.
+
+### Pending decisions and dependencies
+
+- **Next: Phase 2C, embedding models** (not started): model selection and token validation.
+- A verified PM-KISAN source and a Malayalam and Hindi reviewer before Phase 2 can finish.

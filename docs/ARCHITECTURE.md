@@ -211,8 +211,46 @@ Hash inputs are JSON arrays. Paths and times are never included.
 
 **Duplicates:** an entry is a `duplicate` only if both `processingFingerprint` and `metadataSha256` match an earlier successful entry, meaning the same document, bytes, metadata and processing. A changed file with the same text is kept as its own version and listed in `sameContentAs`. Scans without text are never compared by content.
 
-**For Phase 2B:** `versionId` alone does not identify a record. Two entries can share it and disagree on metadata. A stored unit is identified by `processingFingerprint`, its page or record pointer, and `metadataSha256`. Text and embeddings can be reused by `unitSha256` within one embedding model. When two metadata hashes meet one `versionId`, storage must treat them as revisions and choose one deliberately, never by overwrite order.
+**For Phase 2B:** `versionId` alone does not identify a record. Two entries can share it and disagree on metadata. A stored unit is identified by `processingFingerprint`, its page or record pointer, and `metadataSha256`. `unitSha256` identifies identical unit text; it is not enough to reuse an embedding, which depends on the complete embedding input and the model configuration. When two metadata hashes meet one `versionId`, storage must treat them as revisions and choose one deliberately, never by overwrite order.
 
 **Metadata corrections (not implemented):** fixing a date changes `metadataSha256` only. Persistent storage should keep numbered metadata revisions of a `versionId` and update chunk metadata without re-embedding unchanged text. A changed `documentId` creates a new identity and needs an explicit retirement of the old one.
 
+**Malformed Unicode:** a JSON escape can produce a lone surrogate, which UTF-8 encoding replaces with U+FFFD, so different strings would get one hash. An entry with one, in text or a record ID, fails with `malformed_unicode` before normalization.
+
 **Publication boundary:** `documentsForChunking` returns only `ready` entries; the raw report also holds `review_required` Documents, so consume it through that function. `ready` is technical: every Document stays `unreviewed` and is not verified, published or approved to be sent to an AI or embedding provider.
+
+## Chunking (as built)
+
+`ready ingestion units → source verification → boundaries → pieces that fit → packing with overlap → metadata and identity → validation → LangChain Documents`. In memory, one document at a time; nothing is stored or sent. A document's chunks are returned only when all of them pass validation.
+
+| File in `src/features/knowledge-base/chunking/` | Responsibility |
+|---|---|
+| `config.ts` | Settings, limits, runtime identity, fingerprint |
+| `contracts.ts` | Chunk metadata schema, codes, result types |
+| `measure.ts` | Grapheme index and the length interface |
+| `split.ts` | Boundaries, pieces, packing, overlap |
+| `identity.ts` | Chunk content hash and ID |
+| `validate.ts` | Integrity checks |
+| `chunk.ts`, `cli.ts` | Orchestration, limits, report |
+
+**Why a custom splitter:** exact source offsets are needed for provenance. LangChain's `RecursiveCharacterTextSplitter` (1.0.2, source reviewed, not installed) returns strings only, can cut inside a grapheme and does not guarantee its size limit.
+
+**Boundaries,** strongest first: blank line, line, sentence, whitespace, grapheme. For PDF, sentence comes before line, because its line breaks are page wraps. A piece that fits is never divided further, and pieces are packed greedily within one unit. Units, PDF pages and JSON records are never joined. In HTML output, a `# ` line that would end a chunk moves to the next one if its text fits there; it is a preference, since page text can look the same.
+
+**Sentences** come from `Intl.Segmenter`, given the text with line breaks as spaces (it otherwise ends a sentence at every line). A boundary counts after whitespace or a danda.
+
+**Overlap** repeats the end of the previous chunk from a sentence or line start, else a word start. If the previous chunk ended in a forced grapheme cut, it may also repeat by graphemes; that happens for any oversized token or span, including one inside ordinary text. Overlap is at most the target, never starts inside indentation, and is reduced or dropped when the new text needs the room.
+
+**Indentation** is the spaces, tabs and no-break spaces at the start of a line that has other text, the first line of a unit included. No chunk starts or ends between it and the first grapheme of its line, so it is never dropped or shortened. A forced cut falls inside the word instead. If the indentation and that first grapheme cannot fit within the grapheme and UTF-16 limits, the document fails with `oversized_indentation` and releases nothing. Limits are never raised.
+
+**Offsets** are zero-based, end-exclusive UTF-16 positions in the unit's normalized text: `unitText.slice(startOffset, endOffset) === pageContent`. They are not PDF coordinates or file byte offsets. The unit text is not stored; reproducing it needs the same file and versions.
+
+**Coverage:** only separator whitespace may be left out: spaces, tabs, line feeds and no-break spaces that are not indentation. That is blank lines, line ends, spacing where a chunk ends, lines holding only whitespace, and, in a gap inside a line that is longer than a chunk can hold, whole all-blank pieces. The `chunk` command reports covered and omitted UTF-16 units.
+
+**Boundary field:** what a chunk ends at, as the splitter reports it. It is advisory and not part of the chunk ID. The validator checks `unit_end` exactly and refuses `blank_line`, `line`, `sentence` or `whitespace` when the text that follows contradicts it. It cannot disprove `grapheme` (a forced cut), or tell `sentence` from `whitespace`. Do not treat it as verified. The spacing can be the chunk's own last character: a "prepend" character such as U+0D4E or U+0600 joins the space after it into one grapheme, which stays whole.
+
+**Validator independence:** it checks offsets, order, unique IDs, sizes, overlap, coverage and indentation itself, but shares the grapheme index and the whitespace rule with the splitter.
+
+**Identity:** `chunkingFingerprint` hashes the chunker and boundary-policy versions, measure, unit, size, overlap, UTF-16 ceiling, ICU and Unicode versions and the requested and resolved locales. The locale is `en`: `und` resolves to the machine's default. `chunkId` hashes the processing fingerprint, metadata hash, page or record pointer, unit hash, chunking fingerprint, offsets and content hash. A Node upgrade that changes ICU or Unicode therefore changes every ID. Deterministic IDs do not by themselves make storage idempotent.
+
+**For Phase 2C:** build the embedding input (any prefix plus the chunk) separately from the source chunk, count it with the chosen model's method including special tokens, and reject rather than truncate. Later chunks of a long FAQ answer do not contain the question. Reuse an embedding only for an identical input and model configuration.

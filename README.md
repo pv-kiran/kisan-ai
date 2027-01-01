@@ -6,7 +6,7 @@ An independent multilingual AI assistant that helps Indian farmers discover, und
 
 ## Status
 
-**Local document ingestion (Phase 2A).** A Next.js app with a home page and a sample scheme list read from a local Supabase database. The records are fictional. A server-side generation client calls two free-tier models through a local LiteLLM gateway, with retries, fallback and limits; live tests on 2026-12-29 succeeded with both providers, though Gemini was often overloaded or close to the time limits. A local developer command turns synthetic TXT, PDF, HTML and JSON files into validated, unreviewed documents (Phase 2A); nothing is chunked, embedded or retrieved yet. There is no chat page yet, and the planned features are not built.
+**Local document chunking (Phase 2B, complete for synthetic documents).** A Next.js app with a home page and a sample scheme list read from a local Supabase database. The records are fictional. A server-side generation client calls two free-tier models through a local LiteLLM gateway, with retries, fallback and limits; live tests on 2026-12-29 succeeded with both providers, though Gemini was often overloaded or close to the time limits. A local developer command turns synthetic TXT, PDF, HTML and JSON files into validated, unreviewed documents, and a second command splits them into traceable chunks; nothing is embedded or retrieved yet, and it is not ready for public or untrusted documents. Next is Phase 2C, embedding models. There is no chat page yet, and the planned features are not built.
 
 ## Scope
 

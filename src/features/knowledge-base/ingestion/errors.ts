@@ -10,6 +10,7 @@ export const INGEST_ERRORS = [
   "run_byte_limit",
   "content_mismatch",
   "invalid_encoding",
+  "malformed_unicode",
   "schema_invalid",
   "empty",
   "encrypted",

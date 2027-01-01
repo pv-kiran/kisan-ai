@@ -7,12 +7,15 @@ import { LIMITS } from "./limits";
 const slug = z.string().max(100).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
 
+// A lone surrogate would be silently replaced by a later UTF-8 write.
+const wellFormed = (value: string) => value.isWellFormed();
+
 // Recorded for provenance, never fetched.
 const sourceRef = z.union([
   z.string().regex(/^synthetic:[a-z0-9-]+$/),
   z.url({ protocol: /^https$/ }).refine((value) => {
     const url = URL.parse(value);
-    return url !== null && !url.username && !url.password;
+    return wellFormed(value) && url !== null && !url.username && !url.password;
   }),
 ]);
 
@@ -26,7 +29,7 @@ const declared = {
   documentType: z.enum(["guideline", "circular", "faq", "notification", "portal_page", "other"]),
   language: z.enum(["en", "ml", "hi", "mixed"]),
   jurisdiction: z.enum(["central", "kerala"]),
-  issuingAuthority: z.string().trim().min(1).max(200).optional(),
+  issuingAuthority: z.string().trim().min(1).max(200).refine(wellFormed).optional(),
   publishedOn: z.iso.date().optional(),
   effectiveFrom: z.iso.date().optional(),
 };

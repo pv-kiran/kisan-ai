@@ -157,7 +157,7 @@ describe("F8 and F9 identities", () => {
           ["effectiveFrom", null],
         ]),
       ),
-      processingFingerprint: sha(JSON.stringify([versionId, "utf8/1", "3"])),
+      processingFingerprint: sha(JSON.stringify([versionId, "utf8/1", "4"])),
     });
   });
 

@@ -195,4 +195,26 @@ TXT and JSON loading, hashing and normalization run on the main thread with no d
 - **Logs:** output has IDs, statuses, codes and hash prefixes, never document text. `--show-text <documentId>` prints one document, with control and direction-override characters replaced; it is for checking extraction by eye.
 - **Extraction can be wrong while `ready`:** HTML hidden by a stylesheet or by inline styles other than `display:none` and `visibility:hidden` (for example zero opacity, zero font size or off-screen placement), and invisible or white PDF text, are extracted as normal text. A scanned page with a small text layer, such as a page number, looks valid. pdf.js can lose text from a damaged file without any warning. Real Malayalam and Hindi government PDFs are untested.
 - **Before untrusted uploads or automated sources:** evaluate process isolation, filesystem and network restrictions, decompression controls and enforceable memory limits. None exists now.
+- **Malformed Unicode:** lone surrogates fail the entry, in extracted text, record IDs and declared metadata (`metadata_invalid`). pdf.js can turn a broken font map entry into a different, valid character, which no check detects.
 - **Not covered:** Aadhaar and banking redaction. Inputs must be scheme documents without personal data ([checklist](DATA_SOURCES.md#pre-ingestion-checklist)).
+
+## Chunking (Phase 2B)
+
+A local developer command over ingestion results. It inherits the ingestion restrictions and adds no network access, storage or new dependency.
+
+| Limit | Per document | Per run |
+|---|---|---|
+| Chunks | 5,000 | 20,000 |
+| Output graphemes, overlap included | 750,000 | 12,000,000 |
+| Output UTF-16 units, overlap included | 1,500,000 | 24,000,000 |
+
+Also: a chunk holds at most the configured graphemes (100 to 4,000, default 800) and 8 times as many UTF-16 units; a document's input at most 500,000 code points; one unit's source metadata at most 4,096 UTF-16 units, because it is repeated on every chunk. Limits are checked before each chunk is created. A document over a limit releases nothing; after a run limit, the remaining documents fail too.
+
+- **What the run limits bound:** released output, not work done. A document that fails releases nothing and adds nothing to the run totals, although it used processing time and memory. There is no chunking deadline and no memory ceiling of its own; documents are processed one at a time on the main thread, bounded by the input limits. This suits developer-run processing of local synthetic files. Unrestricted or public document processing needs further safeguards first.
+- **Computational workload** is bounded only indirectly, by the input limits. Line starts are indexed in one forward pass, after a quadratic search was found and replaced. That is not a claim that the whole chunking algorithm is linear.
+- **What is verified:** source offsets, content, order, sizes, overlap, coverage, indentation and identities. The `boundary` field is advisory.
+- **Indentation that cannot fit** fails the document with `oversized_indentation`.
+- **Why a UTF-16 ceiling:** one grapheme can be arbitrarily long (a letter followed by thousands of joiners). Such a grapheme fails the document with `oversized_grapheme`; it is never cut.
+- **Fail closed:** an integrity failure means a bug and aborts the whole run with no output.
+- **Logs:** counts, lengths, identities and codes only. `--show-text <documentId>` prints one document's chunks with control characters replaced.
+- **Not a clearance:** a valid chunk is still `unreviewed` and is not approved to be sent to an embedding provider or shown to the public.

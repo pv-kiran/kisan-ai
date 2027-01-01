@@ -61,6 +61,7 @@ Containers had no restarts, but host headroom is very small: one check run stall
 | `npm run test:db` | Live local database tests in `tests/integration/` |
 | `npm run test:hooks` | Claude Code hook tests (Node test runner) |
 | `npm run ingest -- <manifest>` | [Document ingestion](#document-ingestion); no services needed |
+| `npm run chunk -- <manifest>` | [Chunking](#chunking); no services needed |
 
 - **Version limits:** TypeScript stays below 6.1 and ESLint on 9 because of `eslint-config-next` 16.5.3 and its plugins; jsdom stays on 29 because later versions need Node 24.15. npm reports ESLint 9 as no longer supported, so revisit when the plugins accept 10.
 - **Agent files:** `next.config.ts` turns off `agentRules` and `experimental.agentUpgrade`, which would write to `AGENTS.md`. This also turns off Next.js upgrade and security reminders, so run `npm audit` at each phase.
@@ -301,7 +302,7 @@ npm run ingest -- tests/fixtures/ingestion/manifest.json
 npm run ingest -- tests/fixtures/ingestion/manifest.json --show-text synthetic-page-en
 ```
 
-Exit code 0: no entry failed (`review_required` included). 1: at least one failed. 2: nothing ran.
+Exit code 0: no entry failed (`review_required` included). 1: at least one failed. 2: nothing ran, including a command that could not be loaded (`load_failed`).
 
 Put real documents in `data/corpus/` (ignored by Git) with a `manifest.json`; paths are relative to it. `tests/fixtures/ingestion/manifest.json` is a working example.
 
@@ -310,3 +311,17 @@ Put real documents in `data/corpus/` (ignored by Git) with a `manifest.json`; pa
 - **JSON input:** `{"schemaVersion":1,"kind":"faq","items":[{"id","question","answer"}]}` or `{"schemaVersion":1,"kind":"fields","records":[{"id","fields":[{"label","value"}]}]}`, with string values.
 
 The command loads TypeScript through Vite's `runnerImport`, which reads no env files. Recheck it when upgrading Vite. When extraction or preprocessing behaviour changes, update `PARSER_VERSIONS` or `PREPROCESSING_VERSION` in `limits.ts`. `golden.test.ts` records the exact output of the fixtures and fails on a change; update its values and the versions together. It covers only what the fixtures contain.
+
+## Chunking
+
+```bash
+npm run chunk -- tests/fixtures/ingestion/manifest.json
+npm run chunk -- tests/fixtures/ingestion/manifest.json --max-size 100 --overlap 25
+npm run chunk -- tests/fixtures/ingestion/manifest.json --show-text synthetic-page-en
+```
+
+Sizes are in graphemes, **not model tokens**. `--max-size` is 100 to 4,000 (default 800); `--overlap` is at most a quarter of it (default: a tenth). It runs ingestion in the same process and writes no file. Exit 0: nothing failed, even if no document was eligible. 1: a document failed ingestion or chunking. 2: bad usage, configuration or manifest, a command that could not be loaded, or an integrity abort.
+
+When the same input and settings can produce different chunks, bump `CHUNKER_VERSION` or `BOUNDARY_POLICY_VERSION` in `chunking/config.ts`. A golden test in `chunk.test.ts` records spans and IDs.
+
+Both commands load TypeScript through `scripts/run-cli.mjs`.

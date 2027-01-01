@@ -2,7 +2,7 @@
 
 Kisan AI: a multilingual RAG assistant for Indian agricultural schemes (Central and Kerala). A learning-first, production-oriented modular monolith. The product is "Kisan AI"; the directory stays `kissan_ai`.
 
-**Status:** Phase 2A complete (local document ingestion, synthetic fixtures only; no chunking, embeddings or retrieval). Phase 1 is closed with Gemini latency unresolved. See [docs/STEP.md](docs/STEP.md).
+**Status:** Phase 2B complete (local ingestion and chunking, synthetic documents only; no embeddings or retrieval). Next: Phase 2C, embedding models, not started. Phase 1 is closed with Gemini latency unresolved. See [docs/STEP.md](docs/STEP.md).
 
 ## Workflow (every implementation phase)
 

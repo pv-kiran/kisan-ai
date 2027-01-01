@@ -18,7 +18,7 @@ it("matches the recorded versions and output", async () => {
         "pdf": "pdfjs-dist@6.5.438/1",
         "txt": "utf8/1",
       },
-      "preprocessing": "3",
+      "preprocessing": "4",
     }
   `);
   expect(documentsForChunking(report).map((d) => d.pageContent)).toMatchInlineSnapshot(`

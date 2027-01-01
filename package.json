@@ -22,7 +22,8 @@
     "test:ai": "vitest run --config vitest.litellm.config.mts",
     "test:ai:live": "vitest run --config vitest.live.config.mts",
     "test:gateway": "node scripts/gateway-check.mjs",
-    "ingest": "node scripts/ingest.mjs"
+    "ingest": "node scripts/ingest.mjs",
+    "chunk": "node scripts/chunk.mjs"
   },
   "dependencies": {
     "@langchain/core": "1.5.7",

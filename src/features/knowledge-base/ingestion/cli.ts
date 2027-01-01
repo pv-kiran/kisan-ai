@@ -12,7 +12,7 @@ const USAGE = "Usage: npm run ingest -- <manifest.json> [--show-text <documentId
 
 // The manifest must be below an approved folder by its own name, with no link or junction
 // anywhere from the project root down. Returns the checked real path.
-async function approvedPath(manifest: string, projectRoot: string): Promise<string> {
+export async function approvedPath(manifest: string, projectRoot: string): Promise<string> {
   assertLocalPath(manifest);
   const file = path.resolve(projectRoot, manifest);
   for (const folder of APPROVED) {
@@ -25,7 +25,7 @@ async function approvedPath(manifest: string, projectRoot: string): Promise<stri
 }
 
 // Keeps terminal escape and direction-override characters in a document from acting.
-const printable = (text: string) =>
+export const printable = (text: string) =>
   text.replace(/(?![\n\t\u200C\u200D])[\p{Cc}\p{Cf}]/gu, "?");
 
 function summary(entry: EntryResult): string {

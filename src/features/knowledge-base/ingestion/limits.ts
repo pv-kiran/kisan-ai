@@ -25,4 +25,4 @@ export const PARSER_VERSIONS: Record<Format, string> = {
   txt: "utf8/1",
   json: "json/1",
 };
-export const PREPROCESSING_VERSION = "3";
+export const PREPROCESSING_VERSION = "4";
